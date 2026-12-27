@@ -2,7 +2,10 @@
 // Load order and globals follow Clerk's JavaScript quickstart.
 
 export interface ClerkClient {
-  user: { id: string } | null | undefined;
+  user:
+    | { id: string; fullName?: string | null; primaryEmailAddress?: { emailAddress: string } | null }
+    | null
+    | undefined;
   session: { getToken(): Promise<string | null> } | null | undefined;
   load(options: object): Promise<void>;
   addListener(listener: () => void): () => void;

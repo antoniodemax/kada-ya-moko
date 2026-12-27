@@ -72,6 +72,7 @@
     "sign_out": "Sign out",
     "account_aria": "Account: {{email}}",
     "account_not_signed_in_aria": "Account: not signed in",
+    "signed_in_row": "Signed in",
     "not_signed_in_row": "Not signed in",
     "inbox_chip_pending": "Inbox — {{n}} items need you",
     "start_session_as": "Start a session as",

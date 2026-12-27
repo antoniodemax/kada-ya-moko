@@ -4,6 +4,9 @@ import { loadClerk, type ClerkClient } from "../clerk";
 import type { LoginPage, LoginResult } from "../cloudAuth";
 import { Icon } from "./Icon";
 
+const accountLabel = ({ user }: ClerkClient): string =>
+  user?.primaryEmailAddress?.emailAddress || user?.fullName || "";
+
 type LoginError = Exclude<LoginResult, "ok">;
 
 /** Sign-in page for an online copy. Never shown on the desktop. */
@@ -124,7 +127,7 @@ function ClerkSignIn({ clerkKey, login }: { clerkKey: string; login: LoginPage["
     (async () => {
       const token = await clerk.session?.getToken().catch(() => null);
       if (gone) return;
-      const result = token ? await login({ clerk_token: token }) : "offline";
+      const result = token ? await login({ clerk_token: token }, accountLabel(clerk)) : "offline";
       if (!gone && result !== "ok") setError(result);
     })();
     return () => {

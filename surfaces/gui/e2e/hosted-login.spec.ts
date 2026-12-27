@@ -32,6 +32,7 @@ test("asks for the password, explains a wrong one, then opens the app", async ({
   await expect(page.getByTestId("hosted-login")).toHaveCount(0);
   await page.reload();
   await expect(page.locator(".sidebar")).toBeVisible();
+  await expect(page.getByTestId("account-row")).toContainText("Signed in");
   await expect(page.getByTestId("hosted-login")).toHaveCount(0);
 });
 
@@ -47,7 +48,7 @@ const FAKE_CLERK = `{
   const listeners = new Set();
   const set = (on) => {
     sessionStorage.setItem("fake-clerk", on ? "1" : "");
-    window.Clerk.user = on ? { id: "user_me" } : null;
+    window.Clerk.user = on ? { id: "user_me", primaryEmailAddress: { emailAddress: "ada@example.com" } } : null;
     window.Clerk.session = on ? { getToken: async () => "clerk-jwt" } : null;
     listeners.forEach((l) => l());
   };
@@ -84,6 +85,14 @@ test("an owner signs in with Clerk and the app opens", async ({ page }) => {
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page.locator(".sidebar")).toBeVisible();
   await expect(page.getByTestId("hosted-login")).toHaveCount(0);
+
+  // The account row names the person who signed in, and signs them out.
+  await expect(page.getByTestId("account-row")).toContainText("Ada");
+  await page.getByTestId("account-row").click();
+  await expect(page.getByTestId("account-menu")).toContainText("ada@example.com");
+  await expect(page.getByTestId("account-sign-in")).toHaveCount(0);
+  await page.getByTestId("account-menu").getByText("Sign out").click();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });
 
 test("someone else is turned away, sees their ID, and can switch account", async ({ page }) => {
