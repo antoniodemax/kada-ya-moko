@@ -83,6 +83,7 @@ import { Composer } from "./components/Composer";
 import { Markdown } from "./components/Markdown";
 import { SearchModal } from "./components/SearchModal";
 import { SessionIntro } from "./components/SessionIntro";
+import { Robot } from "./components/Robot";
 import { FolderGate } from "./components/FolderGate";
 import { SessionSetupRow } from "./components/SessionSetupRow";
 import { SendFolderDialog } from "./components/SendFolderDialog";
@@ -2134,8 +2135,8 @@ export function App() {
                   />
                 ) : (
                   <div className="hero">
+                    <Robot />
                     <h1 className="greeting">
-                      <Icon name="logo" size={30} className="mark" />
                       {agent === "chat" ? t("hero.chat_greeting") : t("hero.build_greeting")}
                     </h1>
                     {(

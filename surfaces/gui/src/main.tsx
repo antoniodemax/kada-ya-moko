@@ -8,6 +8,7 @@ import { platformOS } from "./tauri";
 import { initI18n } from "./i18n";
 import "./tailwind.css";
 import "./styles.css";
+import "./glass.css";
 
 initTheme();
 initTextSize();

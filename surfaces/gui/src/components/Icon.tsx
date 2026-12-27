@@ -97,14 +97,14 @@ export function Icon({
       );
     case "logo":
       // Kada ya Moko brand mark — raised hand (the open palm = readiness, agency),
-      // painted with the logo's amber gradient so every instance carries the brand.
+      // painted with the blue-to-violet brand gradient so every instance carries the brand.
       return (
         <svg {...s} viewBox="0 0 24 24" fill={`url(#${brandGradId})`} stroke="none">
           <defs>
             <linearGradient id={brandGradId} x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#FBBF4B" />
-              <stop offset="0.55" stopColor="#F09A2E" />
-              <stop offset="1" stopColor="#E8862A" />
+              <stop offset="0" stopColor="#2F7BFF" />
+              <stop offset="0.55" stopColor="#5558F2" />
+              <stop offset="1" stopColor="#8B4DF5" />
             </linearGradient>
           </defs>
           <path d="M7.5 11.5 L7.5 5.8 A1.7 1.7 0 0 1 10.9 5.8 L10.9 11.5 Z" />

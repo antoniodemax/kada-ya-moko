@@ -56,39 +56,44 @@
   letter-spacing: -0.01em;
   white-space: nowrap; /* the BETA chip rides the same line, never wraps under */
 }
-/* The lockup's own hierarchy: "Kada"/"Moko" in the quiet wordmark color, "ya" the brand
-   amber, heavier and a hair larger — exactly the logo's emphasis. */
+/* The lockup's own hierarchy: "Kada"/"Moko" in the quiet wordmark color, "ya" in
+   the brand blue, heavier and a hair larger — exactly the logo's emphasis. */
 .brand-wordmark { color: var(--muted); }
 .brand-wordmark .wm-kada { font-weight: 600; }
 .brand-wordmark .wm-ya { color: var(--accent); font-weight: 800; font-size: 1.08em; }
 
 :root {
   color-scheme: light;
-  /* Neutrals are the logo's cool slate mist (its #F5F7FA canvas, the tagline slate, the
-     pale lockup tints). The amber brand lives ONLY in the accent family below, so warmth
-     reads as focal — never as background temperature. */
-  --paper: #F1F4F9;          /* cool mist — washes/chips over panel or canvas */
+  /* Lit white glass over ice blue; electric blue runs to violet only in --brand-grad. */
+  --paper: #EDF3FF;
   --panel: #FFFFFF;
   /* Surface hierarchy: content brightest, chrome tinted. */
-  --canvas: #FCFDFF;         /* cool near-white — reading column, brightest surface */
-  --chrome: #F5F7FA;         /* the logo canvas — sidebar + right rail recede behind it */
-  --chrome-hover: #EAEFF5;
-  --placeholder: #94A3B8;    /* the logo tagline slate verbatim; lighter than faint on purpose */
+  --canvas: #F8FBFF;
+  --chrome: #F1F6FF;
+  --chrome-hover: #E0EAFF;
+  --placeholder: #7F8CAB;
   /* The canvas edge: a soft bloom over the chrome (with the hairline) so the content
      reads as a sheet, not a tile meeting a tile. Owner call 2026-08-21. */
-  --edge-shadow: -14px 0 28px -18px rgba(16, 22, 34, 0.12);
-  --ink: #18202E;
-  --muted: #4C5666;
-  --faint: #6E7889;
-  --line: #E4E9F0;
-  --line-strong: #D3DAE5;
-  /* One brand hue (≈38°, the logo hand) in three registers: an accessible deep gold for
-     interactive text/fills, the logo's own amber for display moments, and the hand's
-     top-to-bottom gradient for the brand's focal beats. */
-  --accent: #8F6206;         /* deep gold — 5.3:1 on white, safe for 11px links/labels */
-  --accent-bright: #F6B843;  /* the logo "ya" amber — boot mark & other display moments */
-  --brand-grad: linear-gradient(168deg, #FBBF4B 0%, #F09A2E 58%, #E8862A 100%);
-  --accent-soft: #FBF2E0;    /* warm wash — the one place warmth touches the cool chrome */
+  --edge-shadow: none;
+  --ink: #0E1730;
+  --muted: #445273;
+  --faint: #586687;
+  --line: #DAE5FA;
+  --line-strong: #BFD0F2;
+  /* Electric blue for interactive text; the blue-to-violet gradient for primary actions. */
+  --accent: #2B55F0;
+  --accent-bright: #3B82FF;
+  --brand-grad: linear-gradient(135deg, #2469F5 0%, #5558F2 55%, #8748EE 100%);
+  --accent-fill: #2B55F0;    /* solid fill under white text, in both themes */
+  --accent-soft: #E4ECFF;
+  /* Glass kit (glass.css): panel fill, lit edge, and the blue-tinted lift under it. */
+  --glass-fill: linear-gradient(150deg, rgba(255, 255, 255, 0.94), rgba(240, 246, 255, 0.74));
+  --glass-edge: #B9D2FF;
+  --glass-lift: 0 14px 34px -18px rgba(37, 84, 214, 0.38), inset 0 1px 0 #fff;
+  --glow: 0 6px 18px -6px rgba(72, 88, 242, 0.62);
+  --backdrop: radial-gradient(900px 620px at 58% 108%, #CFE1FF 0%, transparent 68%),
+    radial-gradient(620px 460px at 104% -8%, #E6DDFF 0%, transparent 70%),
+    radial-gradient(620px 520px at -6% 4%, #D6E8FF 0%, transparent 70%), #F6FAFF;
   --ok: #2f7d57;
   --ok-soft: #eef6f0;
   --ok-line: #cfe6d6;
@@ -100,16 +105,16 @@
   --teal-ink: #0f766e;        /* connector approval badges */
   --teal-line: #cfebea;
   --teal-soft: #edfafa;
-  --solid: #ECEFF5;           /* user bubble — the logo's pale lockup tint */
-  --on-solid: #1F2634;
-  --glass: rgba(252, 253, 255, 0.9);        /* frosted bars over content */
-  --glass-strong: rgba(252, 253, 255, 0.96);
-  --glass-soft: rgba(252, 253, 255, 0.78);
-  --scrim: rgba(20, 26, 38, 0.32);          /* modal / gate overlays */
-  --check-a: #EEF1F6;         /* image-viewer checkerboard */
-  --check-b: #F9FBFD;
-  /* Headings are sans now (was a Palatino serif) — less editorial, more product. */
-  --serif: var(--sans);
+  --solid: #DFE9FF;
+  --on-solid: #122047;
+  --glass: rgba(248, 251, 255, 0.86);
+  --glass-strong: rgba(248, 251, 255, 0.95);
+  --glass-soft: rgba(248, 251, 255, 0.7);
+  --scrim: rgba(20, 38, 92, 0.34);
+  --check-a: #E6EEFC;
+  --check-b: #F8FBFF;
+  /* Display headings use the wordmark's Manrope; everything else is Inter. */
+  --serif: "Manrope", var(--sans);
   --sans: "Inter", "Segoe UI", system-ui, sans-serif;
   --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   /* Type scale (OPE-126): six sizes, nothing else ships. The hiw-* Slack miniature is
@@ -145,22 +150,21 @@
    and kept current by src/theme.ts (Light / Dark / Auto-as-system, stored in localStorage). */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --paper: #10141B;
-  --panel: #1B212B;
-  /* Dark keeps the same hierarchy: canvas lifted a step ABOVE the chrome. Cool slate
-     night — the logo's mist at dusk — with the gold accent carrying the warmth. */
-  --canvas: #171C25;
-  --chrome: #141922;
-  --chrome-hover: #232B38;
-  --placeholder: #5C6879;
-  --edge-shadow: -14px 0 28px -18px rgba(0, 0, 0, 0.55);
-  --ink: #E8ECF2;
-  --muted: #A8B1C0;
-  --faint: #717B8C;
-  --line: #272E3A;
-  --line-strong: #364050;
-  --accent: #E4A62F;          /* bright gold — keeps the brand legible on dark panels */
-  --accent-soft: #2A2110;
+  --paper: #0D1533;
+  --panel: #141E42;
+  /* The same glass at night: deep navy with lit blue edges. */
+  --canvas: #0A1029;
+  --chrome: #0D1636;
+  --chrome-hover: #1C2A58;
+  --placeholder: #7482AC;
+  --edge-shadow: none;
+  --ink: #EAF0FF;
+  --muted: #AEBBDC;
+  --faint: #95A2C8;
+  --line: #22305E;
+  --line-strong: #354984;
+  --accent: #86A8FF;
+  --accent-soft: #1B2960;
   --ok: #58b07f;
   --ok-soft: #1a2b21;
   --ok-line: #2c4736;
@@ -172,14 +176,22 @@ html[data-theme="dark"] {
   --teal-ink: #46c0b2;
   --teal-line: #1f4a45;
   --teal-soft: #11302d;
-  --solid: #2A3140;
-  --on-solid: #E9EDF3;
-  --glass: rgba(23, 28, 37, 0.9);
-  --glass-strong: rgba(23, 28, 37, 0.96);
-  --glass-soft: rgba(23, 28, 37, 0.78);
-  --scrim: rgba(0, 0, 0, 0.5);
-  --check-a: #262C36;
-  --check-b: #1D232C;
+  --solid: #20306C;
+  --on-solid: #EDF2FF;
+  --glass: rgba(13, 21, 51, 0.88);
+  --glass-strong: rgba(13, 21, 51, 0.96);
+  --glass-soft: rgba(13, 21, 51, 0.74);
+  --scrim: rgba(3, 7, 24, 0.62);
+  --check-a: #1A2550;
+  --check-b: #121B3D;
+  --accent-fill: #3F63F0;
+  --glass-fill: linear-gradient(150deg, rgba(34, 49, 104, 0.82), rgba(16, 25, 60, 0.78));
+  --glass-edge: #35519C;
+  --glass-lift: 0 18px 40px -18px rgba(0, 4, 24, 0.85), inset 0 1px 0 rgba(160, 190, 255, 0.16);
+  --glow: 0 6px 22px -6px rgba(96, 104, 255, 0.75);
+  --backdrop: radial-gradient(900px 620px at 58% 108%, #1A3480 0%, transparent 68%),
+    radial-gradient(620px 460px at 104% -8%, #33206E 0%, transparent 70%),
+    radial-gradient(620px 520px at -6% 4%, #14295F 0%, transparent 70%), #080E24;
 }
 
 * { box-sizing: border-box; }
@@ -604,8 +616,8 @@ button.btn { font: inherit; font-size: var(--fs-ui); padding: 7px 12px; border-r
 button.btn.icon-only { display: inline-flex; align-items: center; justify-content: center; padding: 7px 9px; flex: none; color: var(--muted); }
 button.btn.icon-only:hover { color: var(--ink); }
 button.btn:hover { background: var(--paper); }
-button.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-button.btn.danger { color: var(--accent); }
+button.btn.primary { background: var(--accent-fill); border-color: var(--accent); color: #fff; }
+button.btn.danger { color: var(--danger); }
 
 /* composer — the wrap/card/head/bar layout is supplied by Tailwind utilities on the elements
    (Composer.tsx); only the textarea reset + drag-ring remain in CSS. */
@@ -684,17 +696,17 @@ button.btn.danger { color: var(--accent); }
 .send {
   width: 34px; height: 34px; border-radius: 50%; border: none;
   background: var(--brand-grad); color: #fff; cursor: pointer; font-size: 16px;
-  /* The hand's amber, condensed into the composer's one loud element. */
-  box-shadow: 0 2px 10px -2px rgba(232, 134, 42, 0.55);
+  /* The brand gradient, condensed into the composer's one loud element. */
+  box-shadow: 0 2px 10px -2px rgba(72, 88, 242, 0.55);
   transition: filter .12s ease, box-shadow .12s ease;
 }
-.send:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 3px 12px -2px rgba(232, 134, 42, 0.65); }
+.send:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 3px 12px -2px rgba(72, 88, 242, 0.65); }
 .send:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
 .statusline { max-width: 760px; margin: 6px auto 0; font-size: var(--fs-meta); color: var(--faint); display: flex; gap: 12px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
 .dot.idle { background: var(--faint); }
 .dot.running { background: var(--ok); }
-.dot.off { background: var(--accent); }
+.dot.off { background: var(--accent-fill); }
 
 .approval-inline {
   display: inline-flex; align-items: center; gap: 7px; align-self: flex-start;
@@ -772,11 +784,11 @@ button.btn.danger { color: var(--accent); }
 .rail-todo.in_progress { color: var(--ink); }
 .rail-todo.in_progress .rail-todo-mark {
   border-radius: 999px; border-color: var(--accent);
-  box-shadow: inset 0 0 0 3px var(--panel); background: var(--accent);
+  box-shadow: inset 0 0 0 3px var(--panel); background: var(--accent-fill);
 }
 .rail-todo.done { color: var(--faint); text-decoration: line-through; text-decoration-thickness: 1px; }
 .rail-todo.done .rail-todo-mark {
-  border-color: var(--accent); background: var(--accent);
+  border-color: var(--accent); background: var(--accent-fill);
 }
 .rail-todo.done .rail-todo-mark::after {
   content: ""; display: block; width: 5px; height: 3px; margin: 3px 0 0 2.5px;
@@ -1050,7 +1062,7 @@ button.btn.danger { color: var(--accent); }
 .gate-input { display: flex; gap: 8px; }
 .gate-input input { flex: 1; font: inherit; font-size: var(--fs-ui); padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 9px; background: var(--panel); outline: none; }
 .gate-input input:focus { border-color: var(--accent); }
-.gate-error { color: var(--accent); font-size: var(--fs-ui); margin-top: 8px; }
+.gate-error { color: var(--danger); font-size: var(--fs-ui); margin-top: 8px; }
 .gate-label { font-size: var(--fs-label); color: var(--faint); margin: 18px 0 6px; }
 .gate-recents { display: flex; flex-direction: column; max-height: 200px; overflow-y: auto; }
 .gate-recent { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
@@ -1103,9 +1115,9 @@ button.btn.danger { color: var(--accent); }
 
 /* .mcp-error is used by ScheduledView; the MCP servers list itself is Tailwind-styled inline
    (ManageTabs McpTab/McpRow/AddForm). */
-.mcp-error { color: var(--accent); font-size: var(--fs-ui); margin-top: 6px; }
+.mcp-error { color: var(--danger); font-size: var(--fs-ui); margin-top: 6px; }
 
-button.btn-primary { font: inherit; font-size: var(--fs-ui); padding: 8px 16px; border-radius: 9px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; align-self: flex-start; }
+button.btn-primary { font: inherit; font-size: var(--fs-ui); padding: 8px 16px; border-radius: 9px; border: 1px solid var(--accent); background: var(--accent-fill); color: #fff; cursor: pointer; align-self: flex-start; }
 button.btn-primary:hover { filter: brightness(1.05); }
 button.link { font: inherit; font-size: var(--fs-ui); background: none; border: none; color: var(--muted); cursor: pointer; padding: 0; }
 button.link:hover { color: var(--ink); }
@@ -1116,7 +1128,7 @@ button.link:disabled { color: var(--faint); cursor: default; }
 .switch input { opacity: 0; width: 0; height: 0; }
 .switch .slider { position: absolute; cursor: pointer; inset: 0; background: var(--line-strong); border-radius: 999px; transition: 0.15s; }
 .switch .slider::before { content: ""; position: absolute; height: 14px; width: 14px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.15s; }
-.switch input:checked + .slider { background: var(--accent); }
+.switch input:checked + .slider { background: var(--accent-fill); }
 .switch input:checked + .slider::before { transform: translateX(14px); }
 
 /* -- Connectors tab --------------------------------------------------------- */
@@ -1180,7 +1192,7 @@ button.btn.sm.danger-btn:hover { border-color: var(--danger); }
 /* UX-023: marks runs newer than the seen mark captured when the detail opened. */
 .run-new-pill {
   display: inline-block; margin-right: 8px; padding: 0 6px; border-radius: 999px;
-  background: var(--accent); color: #fff; font-size: var(--fs-label); font-weight: 600; line-height: 16px;
+  background: var(--accent-fill); color: #fff; font-size: var(--fs-label); font-weight: 600; line-height: 16px;
 }
 /* Run row = a launcher into the run's conversation. */
 .sched-run.open { border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; padding: 4px 12px 10px; cursor: pointer; background: var(--panel); }
@@ -1198,8 +1210,8 @@ button.btn.sm.danger-btn:hover { border-color: var(--danger); }
   gap: 14px;
   height: 100vh;
   color: var(--ink);
-  /* A warm amber bloom behind the hand — the logo's warmth entering the cool canvas. */
-  background: radial-gradient(560px 300px at 50% 44%, rgba(246, 184, 67, 0.16), transparent 72%),
+  /* A blue bloom behind the hand mark. */
+  background: radial-gradient(560px 300px at 50% 44%, rgba(72, 112, 255, 0.2), transparent 72%),
     var(--paper);
 }
 .boot-mark {
@@ -1320,7 +1332,7 @@ button.btn.sm.danger-btn:hover { border-color: var(--danger); }
   color: var(--muted);
   flex: none;
 }
-.ob-rail-item.active .ob-dot { background: var(--accent); color: #fff; }
+.ob-rail-item.active .ob-dot { background: var(--accent-fill); color: #fff; }
 .ob-rail-item.done .ob-dot { background: var(--ok); color: #fff; }
 .ob-body { grid-column: 2; padding: 40px 40px 16px; overflow-y: auto; }
 .ob-step h2 { font-family: var(--serif); margin: 0 0 8px; font-size: 24px; color: var(--ink); }
@@ -1470,7 +1482,7 @@ button.btn.ghost:hover { color: var(--ink); }
 .inbox-session-chip:disabled { cursor: default; opacity: 0.6; }
 .inbox-chip-ico { width: 18px; height: 18px; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; color: #fff; flex: none; }
 .inbox-chip-ico.ico-cowork { background: #16a34a; }
-.inbox-chip-ico.ico-chat { background: var(--accent); }
+.inbox-chip-ico.ico-chat { background: var(--accent-fill); }
 .inbox-chip-ico.ico-code { background: #7c3aed; }
 .inbox-chip-ico.ico-ops { background: #ea580c; }
 .inbox-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1541,7 +1553,7 @@ html[data-theme="dark"] :not(.connector-badge) > .connector-icon[data-dark-mark]
   transition: transform 0.12s;
 }
 .tgl.on {
-  background: var(--accent);
+  background: var(--accent-fill);
   border-color: var(--accent);
 }
 .tgl.on .knob {
@@ -1618,7 +1630,7 @@ html[data-theme="dark"] :not(.connector-badge) > .connector-icon[data-dark-mark]
 .hiw-prog { position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px;
   background: var(--line-strong); opacity: 0; }
 .hiw-tab.on .hiw-prog { opacity: 1; }
-.hiw-tab.on .hiw-prog i { display: block; height: 100%; width: 0; background: var(--accent);
+.hiw-tab.on .hiw-prog i { display: block; height: 100%; width: 0; background: var(--accent-fill);
   animation: hiw-prog-fill var(--hiw-dur, 8s) linear forwards; }
 @keyframes hiw-prog-fill { to { width: 100%; } }
 
@@ -1714,7 +1726,7 @@ html[data-theme="dark"] :not(.connector-badge) > .connector-icon[data-dark-mark]
 .hiw-owbody { display: flex; flex: 1; min-height: 0; }
 .hiw-owrail { width: 96px; flex: none; background: var(--panel); border-right: 1px solid var(--line); padding: 6px 5px; }
 .hiw-owrail .hiw-brand { font-weight: 700; font-size: 9px; letter-spacing: -.015em; padding: 0 3px 5px; color: var(--ink); }
-.hiw-newbtn { background: var(--accent); color: #fff; border-radius: 5px; padding: 3px 6px; font-size: 8px;
+.hiw-newbtn { background: var(--accent-fill); color: #fff; border-radius: 5px; padding: 3px 6px; font-size: 8px;
   font-weight: 600; margin-bottom: 5px; }
 .hiw-ownav { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 8px; padding: 2px 3px; }
 .hiw-owrail .hiw-sect { font-size: 7px; letter-spacing: .07em; font-weight: 700; color: var(--faint); margin: 6px 3px 2px; }
@@ -1734,13 +1746,13 @@ html[data-theme="dark"] :not(.connector-badge) > .connector-icon[data-dark-mark]
   font-size: 8.5px; color: var(--faint); background: var(--panel); flex: none; }
 .hiw-waitrow { display: flex; align-items: center; gap: 6px; font-size: 8.5px; padding: 5px 7px; margin: 9px 8px 0;
   border: 1px solid var(--line); border-radius: 7px; background: var(--warn-soft); color: var(--ink); }
-.hiw-allowbtn { font-size: 8.5px; font-weight: 600; color: #fff; background: var(--accent); border: 0;
+.hiw-allowbtn { font-size: 8.5px; font-weight: 600; color: #fff; background: var(--accent-fill); border: 0;
   border-radius: 999px; padding: 2px 8px; white-space: nowrap; flex: none; }
 .hiw-waitcap { margin: 5px 10px; font-size: 8.5px; color: var(--muted); }
 
 /* the travelling spark between windows */
 .hiw-spark { position: absolute; top: 46%; width: 8px; height: 8px; border-radius: 50%;
-  background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); opacity: 0; z-index: 4; }
+  background: var(--accent-fill); box-shadow: 0 0 0 4px var(--accent-soft); opacity: 0; z-index: 4; }
 .hiw-play .hiw-spark { animation: hiw-shoot .9s ease-in-out forwards; animation-delay: var(--d, 0s); }
 @keyframes hiw-shoot {
   0% { opacity: 0; left: 50%; } 15% { opacity: 1; }
@@ -2004,7 +2016,7 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
 }
 .board-tl-ev.review::before { background: var(--warn, #b45309); }
 .board-tl-ev.blocked::before { background: var(--danger, #dc2626); }
-.board-tl-ev.work::before { background: var(--accent); }
+.board-tl-ev.work::before { background: var(--accent-fill); }
 .board-tl-line { font-size: var(--fs-meta); color: var(--faint); }
 .board-tl-line b { color: var(--ink); font-weight: 600; font-size: var(--fs-ui); }
 .board-tl-body { font-size: var(--fs-ui); color: var(--muted); margin-top: 3px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2022,7 +2034,7 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
 .board-detail-actions { display: flex; gap: 14px; align-items: center; margin-top: 20px; }
 .board-btn { font-size: var(--fs-ui); cursor: pointer; font-family: inherit; }
 .board-btn.primary {
-  color: #fff; background: var(--accent); border: none; border-radius: 999px; padding: 6px 16px;
+  color: #fff; background: var(--accent-fill); border: none; border-radius: 999px; padding: 6px 16px;
 }
 .board-btn.primary:disabled { opacity: 0.5; cursor: default; }
 .board-btn.ghost { color: var(--muted); background: none; border: none; padding: 6px 0; }
@@ -2248,7 +2260,7 @@ html[data-platform="linux"] ::-webkit-scrollbar-thumb:hover { background-color: 
 
 /* Sidebar chat row */
 .team-hash { color: var(--faint); font-weight: 700; font-size: var(--fs-meta); width: 10px; text-align: center; }
-.team-chat-badge { margin-left: auto; background: var(--accent); color: #fff; font-size: var(--fs-label); font-weight: 700; border-radius: 8px; padding: 0 6px; }
+.team-chat-badge { margin-left: auto; background: var(--accent-fill); color: #fff; font-size: var(--fs-label); font-weight: 700; border-radius: 8px; padding: 0 6px; }
 
 /* # team chat as an in-place view (not a modal): fills .main, sidebar stays live. */
 .chat-view { position: absolute; inset: 0; z-index: 40; background: var(--paper); display: flex; flex-direction: column; }
