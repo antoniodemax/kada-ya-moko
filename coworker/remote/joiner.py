@@ -579,7 +579,7 @@ def cli(
         description=(
             "Manage this machine."
             if only == MACHINE_COMMANDS
-            else "Run this OpenWorker headless, joined to a controller (the desktop app or OpenWorker Cloud)."
+            else "Run this SYNTRA headless, joined to a controller (the desktop app or SYNTRA Cloud)."
         ),
     )
     sub = _Only(parser.add_subparsers(dest="command", required=True), only)
