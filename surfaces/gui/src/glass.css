@@ -206,3 +206,28 @@ html[data-theme="dark"] .sidebar .bg-chromeHover { background: var(--chrome-hove
   .robot { width: 138px; }
   .intro-tasks { margin-top: 16px; }
 }
+
+/* -- Sign-in page (online copy only) ------------------------------------------ */
+.login-card {
+  display: flex; flex-direction: column; align-items: center;
+  width: min(360px, calc(100vw - 32px));
+  padding: 32px 28px 28px;
+  border: 1px solid var(--line); border-radius: 20px;
+  background: var(--panel); color: var(--ink);
+  box-shadow: var(--glow);
+}
+.login-title { margin: 14px 0 0; font-size: 22px; font-weight: 650; }
+.login-tagline { margin: 6px 0 22px; font-size: var(--fs-meta); color: var(--muted); text-align: center; text-wrap: balance; }
+.login-label { align-self: flex-start; margin-bottom: 6px; font-size: var(--fs-meta); font-weight: 600; }
+.login-input {
+  width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--ink); font-size: 16px;
+}
+.login-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.login-error { align-self: flex-start; min-height: 20px; margin: 6px 0 10px; font-size: var(--fs-meta); color: var(--danger, #c62f3f); }
+.login-submit {
+  width: 100%; padding: 11px; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--accent-fill); color: #fff; font-size: var(--fs-ui); font-weight: 600;
+}
+.login-submit:disabled { opacity: 0.55; cursor: default; }
+.login-submit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

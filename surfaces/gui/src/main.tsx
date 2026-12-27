@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
 import { initCloudAuth, shouldGate } from "./cloudAuth";
+import { HostedLogin } from "./components/HostedLogin";
 import { initTheme } from "./theme";
 import { initTextSize } from "./textSize";
 import { platformOS } from "./tauri";
@@ -64,7 +65,7 @@ initI18n().finally(() => {
       ),
     );
   } else if (shouldGate()) {
-    initCloudAuth().then(render, render);
+    initCloudAuth((login) => root.render(<HostedLogin login={login} />)).then(render, render);
   } else {
     render();
   }

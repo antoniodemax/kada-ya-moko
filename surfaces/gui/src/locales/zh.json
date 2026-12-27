@@ -2230,5 +2230,15 @@
       "no_managed_oauth": "{{name}} 没有托管的 OAuth 连接方式",
       "no_cloud_api": "未配置云端 API"
     }
+  },
+  "login": {
+    "signed_in": "已登录您的在线 SYNTRA",
+    "title": "登录 SYNTRA",
+    "password": "密码",
+    "submit": "登录",
+    "busy": "正在登录…",
+    "wrong": "密码不正确，请重试。",
+    "throttled": "尝试次数过多，请等待 5 分钟后再试。",
+    "offline": "SYNTRA 服务器没有响应，请稍后重试。"
   }
 }

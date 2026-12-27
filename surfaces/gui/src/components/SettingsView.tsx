@@ -56,7 +56,7 @@ import {
   type DictationDownloadProgress,
   type DictationStatus,
 } from "../tauri";
-import { canSignOut, cloudSignOut } from "../cloudAuth";
+import { canSignOut, cloudMe, cloudSignOut } from "../cloudAuth";
 import { reflectSettings, settingsMachineParam } from "../routes";
 import { useThemePref } from "../theme";
 import { useTextSize } from "../textSize";
@@ -934,6 +934,15 @@ function AppearanceSection() {
         </div>
         <div className={FIELD_HELP}>{t("settingsx.text_size.help")}</div>
       </div>
+
+      {canSignOut() && !cloudMe() && (
+        <div className={CARD + " p-4 mb-4"}>
+          <div className={FIELD_LABEL}>{t("login.signed_in")}</div>
+          <button className={BTN_BORDERED + " mt-2.5"} onClick={() => void cloudSignOut()}>
+            {t("sidebar.sign_out")}
+          </button>
+        </div>
+      )}
 
       <SidebarCard />
 

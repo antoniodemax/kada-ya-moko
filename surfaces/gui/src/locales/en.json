@@ -2270,5 +2270,15 @@
       "no_managed_oauth": "{{name}} has no managed OAuth path",
       "no_cloud_api": "no cloud API configured"
     }
+  },
+  "login": {
+    "signed_in": "Signed in to your online SYNTRA",
+    "title": "Sign in to SYNTRA",
+    "password": "Password",
+    "submit": "Sign in",
+    "busy": "Signing in…",
+    "wrong": "That password is not right. Try again.",
+    "throttled": "Too many tries. Wait 5 minutes, then try again.",
+    "offline": "SYNTRA's server is not answering. Try again in a minute."
   }
 }
