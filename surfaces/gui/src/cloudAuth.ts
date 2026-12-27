@@ -13,11 +13,19 @@ import { API_UNAUTHORIZED, getActiveOrg, getMe, httpBase, setActiveOrg, type MeI
 
 const ORG_STORAGE_KEY = "ocw.cloud.org";
 const SERVER_TOKEN_KEY = "syntra.token";
+const ACCOUNT_KEY = "syntra.account";
 
 export type LoginResult = "ok" | "wrong" | "not_allowed" | "throttled" | "offline";
+/** Who is signed in to this online copy: a name or email, "" when the login has none (the
+ * password login), or null when this is not an online copy. */
+export function hostedAccount(): string | null {
+  return hosted ? localStorage.getItem(ACCOUNT_KEY) || "" : null;
+}
+let hosted = false;
+
 export interface LoginPage {
   clerkKey: string | null; // null: ask for the server's password instead
-  login: (body: { password: string } | { clerk_token: string }) => Promise<LoginResult>;
+  login: (body: { password: string } | { clerk_token: string }, account?: string) => Promise<LoginResult>;
 }
 type ShowLogin = (page: LoginPage) => void;
 
@@ -108,8 +116,10 @@ async function exchange(body: { password: string } | { clerk_token: string }): P
 /** Sign-in for a one-owner deployment (coworker/server/hosted.py). Resolves once a token is in
  * place; `showLogin` draws the sign-in page until then. */
 async function hostedSignIn(clerkKey: string | null, showLogin: ShowLogin): Promise<void> {
+  hosted = true;
   const forget = () => {
     localStorage.removeItem(SERVER_TOKEN_KEY);
+    localStorage.removeItem(ACCOUNT_KEY);
     window.location.reload();
   };
   signOutImpl = async () => {
@@ -130,9 +140,12 @@ async function hostedSignIn(clerkKey: string | null, showLogin: ShowLogin): Prom
   await new Promise<void>((resolve) => {
     showLogin({
       clerkKey,
-      login: async (body) => {
+      login: async (body, account = "") => {
         const result = await exchange(body);
-        if (result === "ok") resolve();
+        if (result === "ok") {
+          localStorage.setItem(ACCOUNT_KEY, account);
+          resolve();
+        }
         return result;
       },
     });

@@ -20,7 +20,7 @@ import {
   type Persona,
   type RecentWorkspace,
   type SurfaceVisibility, Machine } from "../api";
-import { cloudMe } from "../cloudAuth";
+import { cloudMe, cloudSignOut, hostedAccount } from "../cloudAuth";
 import type { SessionInfo } from "../types";
 import { isProjectScoped, shortPersonaName } from "../personaScope";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
@@ -394,7 +394,14 @@ export function Sidebar(props: Props) {
   // row shows the capitalized local part ("rohit@…" → "Rohit"); the menu header shows it all.
   // On the hosted dashboard the identity comes from the Auth0 sign-in gate instead — the
   // gateway account concept ("SYNTRA Cloud" sign-in) does not exist there.
-  const hostedActor = isCloudMode() ? (cloudMe()?.actor ?? "") : "";
+  // An online copy with its own login (password or Clerk) shows that login the same way.
+  const onlineAccount = hostedAccount();
+  const hostedActor =
+    onlineAccount !== null
+      ? onlineAccount || t("sidebar.signed_in_row")
+      : isCloudMode()
+        ? (cloudMe()?.actor ?? "")
+        : "";
   const accountEmail = hostedActor || (cloud?.signed_in ? cloud.account : "");
   const accountName = accountEmail
     ? accountEmail.split("@")[0].replace(/^./, (c) => c.toUpperCase())
@@ -1331,7 +1338,13 @@ export function Sidebar(props: Props) {
                 )}
                 {/* No Automations here — the sidebar's top nav already carries it. */}
                 {appMenuItem("audit", t("nav.activity"), props.onOpenAudit, props.auditActive)}
-                {cloud?.signed_in && (
+                {onlineAccount !== null && (
+                  <>
+                    <div className="h-px bg-line my-1 mx-2" />
+                    {appMenuItem("signOut", t("sidebar.sign_out"), () => void cloudSignOut())}
+                  </>
+                )}
+                {onlineAccount === null && cloud?.signed_in && (
                   <>
                     <div className="h-px bg-line my-1 mx-2" />
                     {appMenuItem("signOut", t("sidebar.sign_out"), async () => {
@@ -1375,7 +1388,7 @@ export function Sidebar(props: Props) {
             {accountSignedIn && (
               <span
                 className="w-[7px] h-[7px] rounded-full bg-ok shrink-0"
-                title={t("sidebar.signed_in_tooltip")}
+                title={onlineAccount !== null ? t("sidebar.signed_in_row") : t("sidebar.signed_in_tooltip")}
                 aria-hidden
               />
             )}
