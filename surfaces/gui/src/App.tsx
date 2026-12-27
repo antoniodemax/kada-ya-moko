@@ -1787,7 +1787,7 @@ export function App() {
         {overlay && (
           <div className="titlebar-drag" data-tauri-drag-region>
             <span className="titlebar-brand brand-wordmark">
-              <Icon name="logo" size={13} className="mark" /> <span className="wm-kada">Kada</span> <span className="wm-ya">ya</span> Moko<span className="beta-tag">beta</span>
+              <Icon name="logo" size={13} className="mark" /> SYNTRA<span className="beta-tag">beta</span>
             </span>
           </div>
         )}
@@ -1796,8 +1796,7 @@ export function App() {
             <span /><span /><span />
           </div>
         )}
-        {/* The Kada ya Moko hand mark — the brand's raised-palm icon rendered large for the
-            boot splash. The old 6-point star was the OpenWorker mark, retired on rebrand. */}
+        {/* The SYNTRA robot mark, rendered large for the boot splash. */}
         <div className="boot-mark">
           <Icon name="logo" size={38} />
         </div>
@@ -1805,6 +1804,7 @@ export function App() {
           {resumedExisting ? t("boot.restoring") : t("boot.starting")}
           <span className="beta-tag">beta</span>
         </div>
+        <div className="boot-tagline">{t("boot.tagline")}</div>
       </div>
     );
   }

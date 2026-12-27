@@ -56,11 +56,9 @@
   letter-spacing: -0.01em;
   white-space: nowrap; /* the BETA chip rides the same line, never wraps under */
 }
-/* The lockup's own hierarchy: "Kada"/"Moko" in the quiet wordmark color, "ya" in
-   the brand blue, heavier and a hair larger — exactly the logo's emphasis. */
-.brand-wordmark { color: var(--muted); }
-.brand-wordmark .wm-kada { font-weight: 600; }
-.brand-wordmark .wm-ya { color: var(--accent); font-weight: 800; font-size: 1.08em; }
+.brand-wordmark { color: var(--ink); letter-spacing: 0.06em; }
+.brand-wordmark .beta-tag { letter-spacing: 0; line-height: 1.5; }
+.sidebar .brand-wordmark { font-size: 19px; line-height: 28px; }
 
 :root {
   color-scheme: light;
@@ -1210,7 +1208,7 @@ button.btn.sm.danger-btn:hover { border-color: var(--danger); }
   gap: 14px;
   height: 100vh;
   color: var(--ink);
-  /* A blue bloom behind the hand mark. */
+  /* A blue bloom behind the robot mark. */
   background: radial-gradient(560px 300px at 50% 44%, rgba(72, 112, 255, 0.2), transparent 72%),
     var(--paper);
 }

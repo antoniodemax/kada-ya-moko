@@ -1,7 +1,7 @@
 import { useId } from "react";
 
-/** The start-screen greeter: a glossy white robot on a lit podium, with the Kada ya Moko
- *  hand on its chest. Decorative (the greeting beside it carries the words). */
+/** The start-screen greeter: a glossy white robot on a lit podium. Its chest
+ *  badge is three minds linked to one centre. Decorative (the greeting beside it carries the words). */
 export function Robot() {
   const id = "robot-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const u = (name: string) => `url(#${id}-${name})`;
@@ -61,11 +61,12 @@ export function Robot() {
       <rect x="126" y="112" width="28" height="18" fill={u("metal")} />
       <path d="M102 142c0-12 10-19 22-19h32c12 0 22 7 22 19 0 26-10 50-38 53-28-3-38-27-38-53z" fill={u("shell")} />
       <rect x="124" y="137" width="32" height="32" rx="9" fill={u("brand")} stroke="#BBD0FF" strokeWidth="1.5" />
-      {/* the brand hand, same geometry as Icon "logo" */}
-      <g transform="translate(125 138) scale(1.25)" fill="#FFFFFF">
-        <path d="M7.5 11.5V5.8a1.7 1.7 0 0 1 3.4 0v5.7zM10.9 11.5v-8a1.7 1.7 0 0 1 3.4 0v8zM14.3 11.5V5.8a1.7 1.7 0 0 1 3.4 0v5.7z" />
-        <path d="M6 11.5l.5-3A1.3 1.3 0 0 1 9 9l-.5 2.5z" />
-        <rect x="6" y="11" width="12" height="10" rx="3" />
+      <path d="M140 154l-8-6M140 154l8-6M140 154v9" stroke="#FFFFFF" strokeWidth="2" />
+      <g fill="#FFFFFF">
+        <circle cx="140" cy="154" r="4" />
+        <circle cx="131.5" cy="147.5" r="2.8" />
+        <circle cx="148.5" cy="147.5" r="2.8" />
+        <circle cx="140" cy="163.5" r="2.8" />
       </g>
 
       {/* head */}

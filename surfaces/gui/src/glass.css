@@ -87,7 +87,10 @@ button.bg-accent:disabled, button.btn.primary:disabled, button.btn-primary:disab
 .main-chat { container: chat / inline-size; }
 .intro { max-width: 820px; padding: 0 20px 20px; text-align: center; }
 .intro .greeting { display: block; margin: 6px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
-.intro-lede { max-width: 52ch; margin: 8px auto 0; text-wrap: pretty; }
+.intro-lede { max-width: 52ch; margin: 4px auto 0; text-wrap: pretty; }
+.intro-tagline, .boot-tagline { color: var(--accent); font-weight: 600; font-size: var(--fs-body); text-wrap: balance; }
+.intro-tagline { margin: 8px 0 0; }
+.boot-tagline { text-align: center; padding: 0 20px; }
 .hero .robot { margin: 0 0 12px; }
 .robot { display: block; width: 210px; height: auto; margin: 0 auto; overflow: visible; }
 

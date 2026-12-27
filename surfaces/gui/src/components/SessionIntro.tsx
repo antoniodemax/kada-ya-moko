@@ -70,6 +70,7 @@ export function SessionIntro({
       <h1 className="greeting">
         {t("intro.greeting")}
       </h1>
+      <p className="intro-tagline">{t("boot.tagline")}</p>
       <p className="intro-lede">{t("intro.lede")}</p>
 
       <div className="intro-tasks">
