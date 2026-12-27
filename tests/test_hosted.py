@@ -1,6 +1,12 @@
 """The hosted front door: what the public internet can and cannot reach."""
 
+import base64
+import json
+import time
+
+import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
@@ -104,5 +110,84 @@ def test_token_survives_restart_and_changes_with_password(tmp_path, monkeypatch)
 @pytest.mark.parametrize("password", ["", "short"])
 def test_refuses_to_start_without_a_real_password(monkeypatch, password):
     monkeypatch.setenv("SYNTRA_PASSWORD", password)
+    with pytest.raises(SystemExit):
+        hosted.main()
+
+
+# -- Clerk login ---------------------------------------------------------------------------
+
+ISSUER = "https://clerk.example"
+PUBLISHABLE = "pk_test_" + base64.b64encode(b"clerk.example$").decode().rstrip("=")
+KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+STRANGER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.fixture
+def clerk_client(tmp_path, monkeypatch):
+    monkeypatch.setenv("COWORKER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("COWORKER_API_TOKEN", "engine-token")
+    clerk = hosted.ClerkLogin(PUBLISHABLE, frozenset({"user_owner"}))
+    jwk = {**json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(KEY.public_key())), "kid": "k1", "alg": "RS256"}
+    monkeypatch.setattr(clerk, "_fetch_keys", lambda: {"keys": [jwk]})
+    engine = create_app(SessionManager(workspace=tmp_path, provider=ScriptedProvider([])))
+    app = hosted.create_hosted_app(engine, clerk=clerk, token="engine-token", origins=(SITE,))
+    return TestClient(app, base_url="https://engine.example")
+
+
+def _clerk_token(key=KEY, kid="k1", algorithm="RS256", drop=(), **changes):
+    now = int(time.time())
+    claims = {"iss": ISSUER, "sub": "user_owner", "azp": SITE, "nbf": now - 5, "exp": now + 60, **changes}
+    claims = {k: v for k, v in claims.items() if k not in drop}
+    return jwt.encode(claims, key, algorithm=algorithm, headers={"kid": kid})
+
+
+def _clerk_login(client, token):
+    return client.post("/v1/auth/login", json={"clerk_token": token})
+
+
+def test_clerk_owner_gets_in(clerk_client):
+    auth = clerk_client.get("/v1/capabilities").json()["auth"]
+    assert auth == {"kind": "clerk", "publishable_key": PUBLISHABLE}
+    for site in (SITE, "https://engine.example"):
+        assert _clerk_login(clerk_client, _clerk_token(azp=site)).json() == {"token": "engine-token"}
+
+
+def test_clerk_stranger_is_turned_away(clerk_client):
+    assert _clerk_login(clerk_client, _clerk_token(sub="user_other")).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        "", "not-a-token",
+        _clerk_token(key=STRANGER_KEY),
+        _clerk_token(kid="other"),
+        _clerk_token(key="x" * 32, algorithm="HS256"),
+        _clerk_token(key=None, algorithm="none"),
+        _clerk_token(iss="https://evil.example"),
+        _clerk_token(azp="https://evil.example"),
+        _clerk_token(exp=int(time.time()) - 60),
+        _clerk_token(nbf=int(time.time()) + 600),
+        _clerk_token(drop=("azp",)),
+    ],
+)
+def test_bad_clerk_tokens_are_refused(clerk_client, token):
+    assert _clerk_login(clerk_client, token).status_code == 401
+
+
+def test_password_does_not_work_with_clerk_on(clerk_client):
+    assert _login(clerk_client).status_code == 401
+    assert _login(clerk_client, "").status_code == 401
+
+
+def test_a_login_is_always_required():
+    with pytest.raises(ValueError):
+        hosted.create_hosted_app(None, token="t")
+
+
+def test_clerk_key_without_owners_still_needs_the_password(monkeypatch):
+    monkeypatch.setenv("CLERK_PUBLISHABLE_KEY", PUBLISHABLE)
+    monkeypatch.delenv("SYNTRA_OWNER_IDS", raising=False)
+    monkeypatch.delenv("SYNTRA_PASSWORD", raising=False)
     with pytest.raises(SystemExit):
         hosted.main()

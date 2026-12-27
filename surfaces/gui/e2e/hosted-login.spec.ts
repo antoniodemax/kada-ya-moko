@@ -3,14 +3,14 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./fixtures";
 
 // The gate only runs on https pages, so serve the dev server under an https name.
-async function openHosted(page: Page, answer: (password: string) => number) {
+async function openHosted(page: Page, answer: (secret: string) => number, auth: object = { kind: "password" }) {
   await page.route("https://syntra.test/**", async (route) => {
     const url = new URL(route.request().url());
     if (url.pathname === "/v1/capabilities") {
-      return route.fulfill({ json: { mode: "desktop", auth: { kind: "password" } } });
+      return route.fulfill({ json: { mode: "desktop", auth } });
     }
     if (url.pathname === "/v1/auth/login") {
-      const status = answer(route.request().postDataJSON().password);
+      const status = answer(String(Object.values(route.request().postDataJSON())[0]));
       return route.fulfill({ status, json: status === 200 ? { token: "good-token" } : {} });
     }
     if (url.pathname.startsWith("/v1/")) return route.fallback();
@@ -40,4 +40,57 @@ test("says so when there were too many tries", async ({ page }) => {
   await page.getByLabel("Password").fill("anything");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toContainText("Too many tries");
+});
+
+// A stand-in for Clerk's scripts: its form is one button that signs `user_me` in.
+const FAKE_CLERK = `{
+  const listeners = new Set();
+  const set = (on) => {
+    sessionStorage.setItem("fake-clerk", on ? "1" : "");
+    window.Clerk.user = on ? { id: "user_me" } : null;
+    window.Clerk.session = on ? { getToken: async () => "clerk-jwt" } : null;
+    listeners.forEach((l) => l());
+  };
+  window.Clerk = {
+    load: async () => set(sessionStorage.getItem("fake-clerk") === "1"),
+    addListener: (l) => (listeners.add(l), () => listeners.delete(l)),
+    mountSignIn: (node) => {
+      const b = document.createElement("button");
+      b.textContent = "Continue with Google";
+      b.onclick = () => set(true);
+      node.replaceChildren(b);
+    },
+    unmountSignIn: (node) => node.replaceChildren(),
+    signOut: async () => set(false),
+  };
+}`;
+
+async function openWithClerk(page: Page, status: number) {
+  await page.route("https://clerk.test/**", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: route.request().url().includes("clerk-js") ? FAKE_CLERK : "",
+    }),
+  );
+  const key = "pk_test_" + Buffer.from("clerk.test$").toString("base64");
+  const answer = (secret: string) => (secret === "clerk-jwt" ? status : 401);
+  await openHosted(page, answer, { kind: "clerk", publishable_key: key });
+}
+
+test("an owner signs in with Clerk and the app opens", async ({ page }) => {
+  await openWithClerk(page, 200);
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.locator(".sidebar")).toBeVisible();
+  await expect(page.getByTestId("hosted-login")).toHaveCount(0);
+});
+
+test("someone else is turned away, sees their ID, and can switch account", async ({ page }) => {
+  await openWithClerk(page, 403);
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByRole("alert")).toContainText("This account can't open SYNTRA");
+  await expect(page.getByText("user_me")).toBeVisible();
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
 });

@@ -2272,6 +2272,11 @@
     }
   },
   "login": {
+    "invalid": "That sign-in did not work. Please sign in again.",
+    "not_allowed": "This account can't open SYNTRA. Ask the owner to add you.",
+    "your_id": "Your User ID:",
+    "other_account": "Use another account",
+    "retry": "Try again",
     "signed_in": "Signed in to your online SYNTRA",
     "title": "Sign in to SYNTRA",
     "password": "Password",

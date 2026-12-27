@@ -2232,6 +2232,11 @@
     }
   },
   "login": {
+    "invalid": "登录未成功，请重新登录。",
+    "not_allowed": "此账号无法打开 SYNTRA，请联系所有者添加您。",
+    "your_id": "您的用户 ID：",
+    "other_account": "使用其他账号",
+    "retry": "重试",
     "signed_in": "已登录您的在线 SYNTRA",
     "title": "登录 SYNTRA",
     "password": "密码",

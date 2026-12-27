@@ -218,6 +218,12 @@ html[data-theme="dark"] .sidebar .bg-chromeHover { background: var(--chrome-hove
 }
 .login-title { margin: 14px 0 0; font-size: 22px; font-weight: 650; }
 .login-tagline { margin: 6px 0 22px; font-size: var(--fs-meta); color: var(--muted); text-align: center; text-wrap: balance; }
+.login-form { display: flex; flex-direction: column; width: 100%; }
+.login-page { height: auto; min-height: 100vh; padding: 24px 0; overflow-y: auto; }
+.login-card:has(.login-clerk) { width: min(420px, calc(100vw - 32px)); padding: 32px 0 0; overflow: hidden; }
+.login-id { margin: 0 0 14px; font-size: var(--fs-meta); color: var(--muted); overflow-wrap: anywhere; user-select: text; }
+.login-clerk { width: 100%; margin-top: -14px; }
+.login-id code { color: var(--ink); }
 .login-label { align-self: flex-start; margin-bottom: 6px; font-size: var(--fs-meta); font-weight: 600; }
 .login-input {
   width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
