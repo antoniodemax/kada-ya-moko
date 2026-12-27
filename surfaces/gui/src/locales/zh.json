@@ -10,7 +10,14 @@
     "send": "发送",
     "stop": "停止"
   },
+  "robot": {
+    "say_hi": "和 SYNTRA 打个招呼",
+    "hi": "你好，我是 SYNTRA。\n已上线，随时开工。",
+    "ready": "系统就绪。\n请给我一个任务。",
+    "make": "正在聆听。\n要我做什么？"
+  },
   "sidebar": {
+    "home": "SYNTRA 首页",
     "new_session": "新建会话",
     "new_project": "新建项目",
     "collapse": "收起侧栏",

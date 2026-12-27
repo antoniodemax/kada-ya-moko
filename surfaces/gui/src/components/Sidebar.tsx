@@ -1069,8 +1069,18 @@ export function Sidebar(props: Props) {
             <Icon name="sidebar" size={16} />
           </button>
         )}
-        <Icon name="logo" size={34} className="shrink-0 -my-1" />
-        <div className="brand-wordmark text-body">SYNTRA<span className="beta-tag">beta</span></div>
+        {/* The logo is the way home: a fresh start screen, from anywhere in the app. */}
+        <button
+          type="button"
+          className="brand-home"
+          title={t("sidebar.home")}
+          aria-label={t("sidebar.home")}
+          data-testid="brand-home"
+          onClick={() => props.onNewSession(props.agent)}
+        >
+          <Icon name="logo" size={34} className="shrink-0 -my-1" />
+          <span className="brand-wordmark text-body">SYNTRA<span className="beta-tag">beta</span></span>
+        </button>
       </div>
 
       {props.settingsRail ? (

@@ -92,7 +92,11 @@ button.bg-accent:disabled, button.btn.primary:disabled, button.btn-primary:disab
 .intro-tagline { margin: 8px 0 0; }
 .boot-tagline { text-align: center; padding: 0 20px; }
 .hero .robot { margin: 0 0 12px; }
-.robot { display: block; width: 210px; height: auto; margin: 0 auto; overflow: visible; }
+.robot {
+  position: relative; display: block; width: 210px; margin: 0 auto; padding: 0;
+  border: 0; border-radius: 24px; background: none; font: inherit; cursor: pointer;
+}
+.robot svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 .intro-tasks { margin-top: 22px; gap: 10px; }
 .task-card, .task-card:first-child {
@@ -124,9 +128,68 @@ button.bg-accent:disabled, button.btn.primary:disabled, button.btn-primary:disab
   .intro .greeting { font-size: 25px; }
 }
 
-.robot-eyes { transform-box: fill-box; transform-origin: center; animation: robot-blink 5.5s infinite; }
-@keyframes robot-blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.08); } }
-@media (prefers-reduced-motion: reduce) { .robot-eyes { animation: none; } }
+/* ---------- robot motion ---------- */
+/* Origins are in the drawing's own units (viewBox 280 x 236): shoulder, wrist, neck. */
+.robot :is(.robot-arm, .robot-hand, .robot-head) { transform-box: view-box; }
+.robot-arm { transform-origin: 183px 143px; }
+.robot-hand { transform-origin: 213px 118px; }
+.robot-head { transform-origin: 140px 118px; transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.robot-gaze { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform 0.18s ease-out; }
+.robot-eyes { transform-box: fill-box; transform-origin: center; animation: robot-blink 6.4s infinite; }
+.robot-happy { opacity: 0; }
+/* One slow blink, then a quick double, so it never ticks like a metronome. */
+@keyframes robot-blink {
+  0%, 34%, 38%, 82%, 84.6%, 87.2%, 100% { transform: scaleY(1); }
+  36%, 83.3%, 85.9% { transform: scaleY(0.06); }
+}
+
+.greeting-now .robot-arm { animation: robot-arm 4.2s ease-in-out; }
+.greeting-now .robot-hand { animation: robot-hand 4.2s ease-in-out; }
+.greeting-now .robot-head { transform: rotate(-4deg); }
+.greeting-now .robot-antenna { filter: drop-shadow(0 0 5px #5DB9FF); }
+/* Smiling eyes: closed into arcs mid-wave, open again before it ends. */
+.greeting-now .robot-eyes { animation: robot-eyes-close 4.2s; }
+.greeting-now .robot-happy { animation: robot-happy 4.2s; }
+@keyframes robot-arm { 0%, 100% { transform: rotate(0); } 15%, 85% { transform: rotate(-9deg); } }
+@keyframes robot-hand {
+  0%, 100% { transform: rotate(0); }
+  16%, 44%, 72% { transform: rotate(-20deg); }
+  30%, 58%, 86% { transform: rotate(18deg); }
+}
+@keyframes robot-eyes-close { 0%, 18%, 82%, 100% { transform: scaleY(1); opacity: 1; } 24%, 76% { transform: scaleY(0.06); opacity: 0; } }
+@keyframes robot-happy { 0%, 20%, 80%, 100% { opacity: 0; } 25%, 75% { opacity: 1; } }
+
+.robot-says {
+  position: absolute; left: 76%; bottom: 72%; width: max-content; max-width: 230px;
+  padding: 10px 14px; text-align: left; white-space: pre-line;
+  border: 1px solid var(--glass-edge); border-radius: 14px 14px 14px 4px;
+  background: var(--panel); color: var(--ink); box-shadow: var(--glass-lift);
+  font-family: var(--mono); font-size: var(--fs-mono); font-weight: 500; line-height: 1.55;
+  transform-origin: 0 100%; animation: robot-says 0.45s cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+@media (max-width: 640px) {
+  .robot-says { bottom: 61%; max-width: min(148px, 50vw - 48px); padding: 7px 10px; font-size: 11px; line-height: 1.45; }
+}
+.robot-untyped { visibility: hidden; }
+.robot-cursor {
+  display: inline-block; width: 7px; height: 1.1em; margin-right: -7px; vertical-align: -0.18em;
+  background: var(--accent); animation: robot-cursor 1s steps(1) infinite;
+}
+@keyframes robot-cursor { 50% { opacity: 0; } }
+@keyframes robot-says { from { opacity: 0; transform: scale(0.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .robot * { animation: none !important; transition: none !important; }
+  .robot-gaze, .greeting-now .robot-head { transform: none; }
+}
+
+/* ---------- logo as home button ---------- */
+.brand-home {
+  display: inline-flex; align-items: center; gap: 8px; padding: 2px 6px 2px 2px; margin: -2px 0;
+  border: 0; border-radius: 10px; background: none; cursor: pointer;
+}
+.brand-home:hover { background: var(--accent-soft); }
+.brand-home:active { background: var(--chrome-hover); }
 
 /* ---------- small fixes the new surfaces need ---------- */
 html[data-theme="dark"] .sidebar .bg-chromeHover { background: var(--chrome-hover); }

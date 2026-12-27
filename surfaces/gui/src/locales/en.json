@@ -10,7 +10,14 @@
     "send": "Send",
     "stop": "Stop"
   },
+  "robot": {
+    "say_hi": "Say hi to SYNTRA",
+    "hi": "Hi, I'm SYNTRA.\nOnline and ready to work.",
+    "ready": "All systems ready.\nGive me a task.",
+    "make": "Listening.\nWhat should I build?"
+  },
   "sidebar": {
+    "home": "SYNTRA home",
     "new_session": "New session",
     "new_project": "New project",
     "collapse": "Collapse sidebar",

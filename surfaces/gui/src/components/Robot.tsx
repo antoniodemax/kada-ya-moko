@@ -1,12 +1,117 @@
-import { useId } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-/** The start-screen greeter: a glossy white robot on a lit podium. Its chest
- *  badge is three minds linked to one centre. Decorative (the greeting beside it carries the words). */
+const HELLO = "robot.hi";
+const REPLIES = ["robot.ready", "robot.make"] as const;
+// The hello repeats on this beat; each greeting types itself out, holds, then clears.
+const REPEAT_MS = 8000;
+const TYPE_MS = 60;
+const GREETING_MS = 5200;
+
+/** The start-screen greeter: a glossy white robot on a lit podium. Its chest badge is
+ *  three minds linked to one centre. It waves and types a hello every few seconds, blinks,
+ *  watches the pointer, and answers when clicked. Motion lives in glass.css and is off under reduced motion. */
 export function Robot() {
+  const { t } = useTranslation();
+  const [line, setLine] = useState("");
+  const [typed, setTyped] = useState(0);
+  const [clicked, setClicked] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const replies = useRef(0);
+  const text = line ? t(line) : "";
+
+  const greet = useCallback((key: string, byClick: boolean) => {
+    setLine(key);
+    setTyped(0);
+    setClicked(byClick);
+  }, []);
+
+  // One greeting at a time: a click restarts the beat, so the two never talk over each other.
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    const hello = () => {
+      if (!document.hidden) greet(HELLO, false);
+    };
+    const first = beat === 0 ? window.setTimeout(hello, 500) : undefined;
+    const repeat = window.setInterval(hello, REPEAT_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(repeat);
+    };
+  }, [beat, greet]);
+
+  useEffect(() => {
+    if (!text) return;
+    const typing = window.setInterval(() => setTyped((n) => Math.min(n + 1, text.length)), TYPE_MS);
+    const done = window.setTimeout(() => setLine(""), GREETING_MS);
+    return () => {
+      window.clearInterval(typing);
+      window.clearTimeout(done);
+    };
+  }, [text, beat]);
+
+  const answer = () => {
+    greet(REPLIES[replies.current++ % REPLIES.length], true);
+    setBeat((n) => n + 1);
+  };
+
+  // The eyes follow the pointer: a few drawing units at most, written straight to CSS
+  // variables so moving the mouse never re-renders the page.
+  useEffect(() => {
+    let frame = 0;
+    const look = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const el = button.current;
+        if (!el) return;
+        const box = el.getBoundingClientRect();
+        const dx = e.clientX - (box.left + box.width / 2);
+        const dy = e.clientY - (box.top + box.height * 0.3);
+        const reach = Math.max(Math.hypot(dx, dy), 160);
+        el.style.setProperty("--look-x", `${((dx / reach) * 7).toFixed(2)}px`);
+        el.style.setProperty("--look-y", `${((dy / reach) * 4.5).toFixed(2)}px`);
+      });
+    };
+    window.addEventListener("pointermove", look, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", look);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <button
+      ref={button}
+      type="button"
+      className={"robot" + (text ? " greeting-now" : "")}
+      aria-label={t("robot.say_hi")}
+      data-testid="robot"
+      onClick={answer}
+    >
+      {/* Keyed by the beat so a click mid-wave starts the wave over. */}
+      <RobotArt key={beat} />
+      {text ? (
+        <span className="robot-says" aria-hidden="true">
+          {text.slice(0, typed)}
+          <i className="robot-cursor" />
+          {/* Untyped text still takes up room, so the bubble never resizes. */}
+          <span className="robot-untyped">{text.slice(typed)}</span>
+        </span>
+      ) : null}
+      {/* Only a click is announced; reading the repeating hello aloud would be noise. */}
+      <span className="sr-only" role="status">
+        {clicked ? text : ""}
+      </span>
+    </button>
+  );
+}
+
+function RobotArt() {
   const id = "robot-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const u = (name: string) => `url(#${id}-${name})`;
   return (
-    <svg className="robot" viewBox="0 0 280 236" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 280 236" fill="none" aria-hidden="true">
       <defs>
         <radialGradient id={`${id}-shell`} cx="0.36" cy="0.2" r="0.95">
           <stop offset="0" stopColor="#FFFFFF" />
@@ -48,12 +153,16 @@ export function Robot() {
       <ellipse cx="140" cy="194" rx="104" ry="22" fill="#E9F0FF" stroke="#FFFFFF" strokeWidth="1.5" />
       <ellipse cx="140" cy="194" rx="82" ry="16" fill="#CFDFFF" stroke={u("brand")} strokeWidth="3" />
 
-      {/* arms: one resting, one raised in a wave */}
+      {/* arms: one resting, one raised, waving from shoulder and wrist */}
       <path d="M97 142c-17 5-23 18-20 34" stroke={u("metal")} strokeWidth="9" strokeLinecap="round" />
       <circle cx="78" cy="178" r="10" fill={u("shell")} />
+      <g className="robot-arm">
       <path d="M183 142c17 1 27-10 30-27" stroke={u("metal")} strokeWidth="9" strokeLinecap="round" />
+      <g className="robot-hand">
       <path d="M205 106v-13M213 104V88M221 107V94" stroke="#DCE6FB" strokeWidth="6.5" strokeLinecap="round" />
       <circle cx="213" cy="110" r="11.5" fill={u("shell")} />
+      </g>
+      </g>
       <circle cx="97" cy="143" r="12" fill={u("shell")} />
       <circle cx="183" cy="143" r="12" fill={u("shell")} />
 
@@ -69,20 +178,30 @@ export function Robot() {
         <circle cx="140" cy="163.5" r="2.8" />
       </g>
 
-      {/* head */}
+      <g className="robot-head">
       <rect x="138.5" y="11" width="3" height="14" fill={u("metal")} />
-      <circle cx="140" cy="9" r="5" fill={u("eye")} />
+      <circle className="robot-antenna" cx="140" cy="9" r="5" fill={u("eye")} />
       <rect x="77" y="56" width="16" height="34" rx="8" fill={u("brand")} />
       <rect x="187" y="56" width="16" height="34" rx="8" fill={u("brand")} />
       <rect x="84" y="22" width="112" height="96" rx="46" fill={u("shell")} />
       <rect x="96" y="45" width="88" height="56" rx="26" fill={u("visor")} stroke="#8FA6DA" strokeWidth="1.5" />
       <path d="M108 54c8-5 22-6 34-6" stroke="#FFFFFF" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round" />
+      <g className="robot-gaze">
       <g className="robot-eyes" fill={u("eye")}>
         <ellipse cx="121" cy="70" rx="7" ry="9" />
         <ellipse cx="159" cy="70" rx="7" ry="9" />
       </g>
+      <path
+        className="robot-happy"
+        d="M113 73c3-9 13-9 16 0M151 73c3-9 13-9 16 0"
+        stroke="#8FD6FF"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+      />
+      </g>
       <path d="M131 86c5 5 13 5 18 0" stroke="#6CC0FF" strokeWidth="3" strokeLinecap="round" />
       <path d="M106 34c7-5 15-7 24-7" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
