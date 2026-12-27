@@ -2049,13 +2049,16 @@ export function App() {
                 title's tooltip once the session has history; the model is always visible in
                 the composer pill. "Save as project…" was dropped with the subtitle (owner
                 2026-09-03) — promotion stays available through the directory-request tool. */}
-            <span
-              className={"main-title-text" + (activeInfo ? "" : " title-ghost")}
-              title={hasHistory ? `${activeTitle}\n${subtitleParts.join(" · ")}` : activeTitle}
-              data-testid="session-title"
-            >
-              {activeTitle}
-            </span>
+            {/* An untouched draft has no title worth showing: the start screen speaks for itself. */}
+            {(activeInfo || !idle) && (
+              <span
+                className={"main-title-text" + (activeInfo ? "" : " title-ghost")}
+                title={hasHistory ? `${activeTitle}\n${subtitleParts.join(" · ")}` : activeTitle}
+                data-testid="session-title"
+              >
+                {activeTitle}
+              </span>
+            )}
           </div>
           {/* Right: session-settings icon (§23) + panel toggle. Model/mode/persona chrome is
               gone — the facts live in the subtitle, the controls in the composer (§22). */}
