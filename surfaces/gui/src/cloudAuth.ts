@@ -9,9 +9,13 @@
 // Desktop and the OSS acceptor skeleton advertise no `auth` block and skip
 // all of this — the gate resolves immediately.
 
-import { getActiveOrg, getMe, httpBase, setActiveOrg, type MeInfo } from "./api";
+import { API_UNAUTHORIZED, getActiveOrg, getMe, httpBase, setActiveOrg, type MeInfo } from "./api";
 
 const ORG_STORAGE_KEY = "ocw.cloud.org";
+const PASSWORD_TOKEN_KEY = "syntra.token";
+
+export type LoginResult = "ok" | "wrong" | "throttled" | "offline";
+export type PasswordLogin = (password: string) => Promise<LoginResult>;
 
 let me: MeInfo | null = null;
 let signOutImpl: (() => Promise<void>) | null = null;
@@ -72,9 +76,51 @@ export function shouldGate(): boolean {
   return typeof location !== "undefined" && location.protocol === "https:";
 }
 
+/** Password sign-in for a one-owner deployment (coworker/server/hosted.py). Resolves once a
+ * token is in place; `showLogin` draws the form until then. */
+async function passwordSignIn(showLogin: (login: PasswordLogin) => void): Promise<void> {
+  const setToken = (token: string) => ((globalThis as any).__COWORKER_API_TOKEN__ = token);
+  const forget = () => {
+    localStorage.removeItem(PASSWORD_TOKEN_KEY);
+    window.location.reload();
+  };
+  signOutImpl = async () => forget();
+  // A changed password replaces the token, so an old one lands back on the form.
+  window.addEventListener(API_UNAUTHORIZED, forget);
+
+  const stored = localStorage.getItem(PASSWORD_TOKEN_KEY);
+  if (stored) {
+    setToken(stored);
+    return;
+  }
+  await new Promise<void>((resolve) => {
+    showLogin(async (password) => {
+      let res: Response;
+      try {
+        res = await globalThis.fetch(`${httpBase()}/v1/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password }),
+        });
+        if (res.ok) {
+          const { token } = await res.json();
+          localStorage.setItem(PASSWORD_TOKEN_KEY, token);
+          setToken(token);
+          resolve();
+          return "ok";
+        }
+      } catch {
+        return "offline";
+      }
+      if (res.status === 429) return "throttled";
+      return res.status === 401 ? "wrong" : "offline";
+    });
+  });
+}
+
 /** Resolve once the app may render. Never resolves when a login redirect is
  * underway — the navigation replaces the page. */
-export async function initCloudAuth(): Promise<void> {
+export async function initCloudAuth(showLogin: (login: PasswordLogin) => void): Promise<void> {
   if ((globalThis as any).__COWORKER_API_TOKEN__) {
     return; // shell-injected token (desktop) wins; nothing to do
   }
@@ -82,8 +128,12 @@ export async function initCloudAuth(): Promise<void> {
   try {
     caps = await (await globalThis.fetch(`${httpBase()}/v1/capabilities`)).json();
   } catch {
-    return; // no backend yet (desktop boot race) — the app has its own retry
+    // No backend yet: the app has its own retry. If the backend then turns out to want a
+    // sign-in, start over so this gate can ask for it.
+    window.addEventListener(API_UNAUTHORIZED, () => window.location.reload(), { once: true });
+    return;
   }
+  if (caps?.auth?.kind === "password") return passwordSignIn(showLogin);
   if (caps?.mode !== "cloud" || caps?.auth?.kind !== "auth0") return;
 
   const { createAuth0Client } = await import("@auth0/auth0-spa-js");

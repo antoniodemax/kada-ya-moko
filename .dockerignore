@@ -1,0 +1,14 @@
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!coworker
+!deploy
+!surfaces/gui
+**/node_modules
+**/dist
+**/target
+**/__pycache__
+**/.env*
+**/test-results
+surfaces/gui/src-tauri
