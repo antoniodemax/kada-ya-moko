@@ -139,9 +139,9 @@ jobs:
             cp "$BUNDLE"/dmg/*.dmg out/
             cp "$BUNDLE"/dmg/*.dmg out/OpenWorker-${{ matrix.slug }}.dmg
             # macOS updater artifact: the signed .app tarball the installed app swaps in.
-            if [ -f "$BUNDLE"/macos/OpenWorker.app.tar.gz ]; then
-              cp "$BUNDLE"/macos/OpenWorker.app.tar.gz out/OpenWorker-${{ matrix.slug }}.app.tar.gz
-              cp "$BUNDLE"/macos/OpenWorker.app.tar.gz.sig out/OpenWorker-${{ matrix.slug }}.app.tar.gz.sig
+            if [ -f "$BUNDLE"/macos/SYNTRA.app.tar.gz ]; then
+              cp "$BUNDLE"/macos/SYNTRA.app.tar.gz out/OpenWorker-${{ matrix.slug }}.app.tar.gz
+              cp "$BUNDLE"/macos/SYNTRA.app.tar.gz.sig out/OpenWorker-${{ matrix.slug }}.app.tar.gz.sig
             fi
           fi
           ls -la out
