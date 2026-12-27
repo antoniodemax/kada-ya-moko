@@ -3,13 +3,15 @@
 The normal server (`run.py`) trusts that it is bound to loopback. This module never changes
 it; it wraps the same app in a small ASGI front door that adds what a public address needs:
 
-- a password login that hands the browser the engine's API token,
+- a login (Clerk, or one password) that hands the browser the engine's API token,
 - an Origin allowlist for this site and any separately hosted copy of the GUI,
 - the GUI's static files, so one address serves everything,
 - no access to endpoints meant for other machines, which skip the API token.
 
 Environment:
-  SYNTRA_PASSWORD         required, at least 12 characters
+  SYNTRA_PASSWORD         at least 12 characters; required unless Clerk is set up
+  CLERK_PUBLISHABLE_KEY   optional, pk_...; with the next one, replaces the password login
+  SYNTRA_OWNER_IDS        comma-separated Clerk user IDs (user_...) allowed in; nobody else is
   SYNTRA_ALLOWED_ORIGINS  optional, comma-separated (e.g. https://my-app.vercel.app)
   SYNTRA_GUI_DIR          optional, the built GUI (surfaces/gui/dist)
   PORT                    defaults to 8080
@@ -17,6 +19,8 @@ Environment:
 
 from __future__ import annotations
 
+import asyncio
+import base64
 import hashlib
 import hmac
 import json
@@ -29,6 +33,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
+import httpx
+import jwt
 from starlette.datastructures import Headers
 from starlette.middleware.cors import CORSMiddleware
 from starlette.responses import JSONResponse
@@ -50,13 +56,61 @@ _CLOSED_PREFIXES = ("/v1/remote/device/", "/v1/board/", "/ws/machine", "/j/")
 _STRIPPED_HEADERS = {b"origin", b"x-openworker-actor", b"x-ocw-org"}
 
 
-def api_token(password: str) -> str:
-    """The engine token: stable across restarts, and replaced when the password changes."""
+def api_token(login: str) -> str:
+    """The engine token: stable across restarts, and replaced when who may log in changes."""
     path = state_dir() / "hosted.key"
     if not path.exists():
         write_private_text(path, secrets.token_hex(32) + "\n")
     key = path.read_text(encoding="utf-8").strip()
-    return hmac.new(key.encode(), password.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(key.encode(), login.encode(), hashlib.sha256).hexdigest()
+
+
+class NotAllowed(Exception):
+    """A genuine Clerk sign-in by someone who is not an owner."""
+
+
+class ClerkLogin:
+    """Checks a Clerk session token and that it belongs to an owner.
+
+    Uses only Clerk's public keys, so the deployment never holds the Clerk secret key.
+    """
+
+    def __init__(self, publishable_key: str, owners: frozenset[str]) -> None:
+        self.publishable_key = publishable_key
+        encoded = publishable_key.split("_", 2)[2]
+        host = base64.b64decode(encoded + "=" * (-len(encoded) % 4)).decode().rstrip("$")
+        self._issuer = f"https://{host}"
+        self._owners = owners
+        self._keys: dict[str, Any] = {}
+
+    def _fetch_keys(self) -> dict[str, Any]:
+        response = httpx.get(f"{self._issuer}/.well-known/jwks.json", timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    def _key(self, kid: str) -> Any:
+        if kid not in self._keys:  # first use, or Clerk rotated its keys
+            keys = jwt.PyJWKSet.from_dict(self._fetch_keys()).keys
+            self._keys = {key.key_id: key.key for key in keys}
+        if kid not in self._keys:
+            raise jwt.InvalidTokenError("unknown signing key")
+        return self._keys[kid]
+
+    def check(self, token: str, origins: frozenset[str]) -> None:
+        kid = jwt.get_unverified_header(token).get("kid")
+        claims = jwt.decode(
+            token,
+            self._key(str(kid)),
+            algorithms=["RS256"],
+            issuer=self._issuer,
+            leeway=10,
+            options={"require": ["exp", "nbf", "iss", "sub", "azp"], "verify_aud": False},
+        )
+        # azp is the site the person signed in on; a token from another site is not for us.
+        if claims["azp"] not in origins:
+            raise jwt.InvalidTokenError("signed in on another site")
+        if claims["sub"] not in self._owners:
+            raise NotAllowed
 
 
 class _Throttle:
@@ -101,13 +155,17 @@ class FrontDoor:
         self,
         engine: Any,
         *,
-        password: str,
+        password: str = "",
+        clerk: ClerkLogin | None = None,
         token: str,
         origins: tuple[str, ...] = (),
         gui_dir: str | None = None,
     ) -> None:
+        if not (password or clerk):
+            raise ValueError("a login is required")
         self._engine = engine
         self._password = password.encode()
+        self._clerk = clerk
         self._token = token
         self._origins = frozenset(origins)
         self._gui = StaticFiles(directory=gui_dir, html=True) if gui_dir else None
@@ -138,8 +196,10 @@ class FrontDoor:
         elif not self._origin_ok(headers):
             await JSONResponse({"error": "origin not allowed"}, 403)(scope, receive, send)
         elif path == "/v1/capabilities":
-            body = {"mode": "desktop", "auth": {"kind": "password"}}
-            await JSONResponse(body)(scope, receive, send)
+            auth = {"kind": "password"}
+            if self._clerk:
+                auth = {"kind": "clerk", "publishable_key": self._clerk.publishable_key}
+            await JSONResponse({"mode": "desktop", "auth": auth})(scope, receive, send)
         elif path == "/v1/auth/login":
             response = await self._login(scope, headers, receive)
             await response(scope, receive, send)
@@ -165,39 +225,64 @@ class FrontDoor:
             )
         raw = await _read_body(receive)
         try:
-            given = json.loads(raw or b"")["password"]
-            given = given.encode() if isinstance(given, str) else b""
+            given = json.loads(raw or b"")["clerk_token" if self._clerk else "password"]
+            given = given if isinstance(given, str) else ""
         except (ValueError, KeyError, TypeError):
-            given = b""
-        if not hmac.compare_digest(given, self._password):
+            given = ""
+        if self._clerk:
+            own = f"https://{headers.get('host')}"
+            try:
+                await asyncio.to_thread(self._clerk.check, given, self._origins | {own})
+            except NotAllowed:
+                return JSONResponse({"error": "account not allowed"}, 403)
+            except httpx.HTTPError:
+                return JSONResponse({"error": "could not reach Clerk"}, 503)
+            except jwt.PyJWTError:
+                self._throttle.failed(client)
+                return JSONResponse({"error": "sign-in not valid"}, 401)
+        elif not hmac.compare_digest(given.encode(), self._password):
             self._throttle.failed(client)
             return JSONResponse({"error": "wrong password"}, 401)
         return JSONResponse({"token": self._token}, headers={"Cache-Control": "no-store"})
 
 
-def create_hosted_app(
-    engine: Any, *, password: str, token: str, origins: tuple[str, ...] = (), gui_dir: str | None = None
-) -> Any:
-    door = FrontDoor(engine, password=password, token=token, origins=origins, gui_dir=gui_dir)
+def create_hosted_app(engine: Any, *, origins: tuple[str, ...] = (), **options: Any) -> Any:
+    door = FrontDoor(engine, origins=origins, **options)
     return CORSMiddleware(
         door, allow_origins=list(origins), allow_methods=["*"], allow_headers=["*"]
     )
 
 
+def _split(name: str) -> tuple[str, ...]:
+    return tuple(v.strip() for v in os.environ.get(name, "").split(",") if v.strip())
+
+
+def _stop(message: str) -> None:
+    print(f"error: {message}", file=sys.stderr)
+    raise SystemExit(2)
+
+
 def main() -> None:
     # Popped so commands the agent runs do not inherit it.
     password = os.environ.pop("SYNTRA_PASSWORD", "")
-    if len(password) < MIN_PASSWORD:
-        print(f"error: set SYNTRA_PASSWORD to at least {MIN_PASSWORD} characters", file=sys.stderr)
-        raise SystemExit(2)
-    origins = tuple(
-        o.strip().rstrip("/")
-        for o in os.environ.get("SYNTRA_ALLOWED_ORIGINS", "").split(",")
-        if o.strip()
-    )
+    clerk_key = os.environ.get("CLERK_PUBLISHABLE_KEY", "").strip()
+    owners = _split("SYNTRA_OWNER_IDS")
+    clerk = None
+    # Both or neither: with only one set, the password login stays on.
+    if clerk_key and owners:
+        try:
+            clerk = ClerkLogin(clerk_key, frozenset(owners))
+        except (ValueError, IndexError):
+            _stop("CLERK_PUBLISHABLE_KEY is not a Clerk publishable key (pk_...)")
+        login = "clerk:" + clerk_key + ":" + ",".join(sorted(owners))
+    else:
+        if len(password) < MIN_PASSWORD:
+            _stop(f"set SYNTRA_PASSWORD to at least {MIN_PASSWORD} characters")
+        login = password
+    origins = tuple(o.rstrip("/") for o in _split("SYNTRA_ALLOWED_ORIGINS"))
     gui_dir = os.environ.get("SYNTRA_GUI_DIR") or None
     port = int(os.environ.get("PORT") or 8080)
-    token = api_token(password)
+    token = api_token(login)
     os.environ["COWORKER_API_TOKEN"] = token  # create_app reads it
     os.environ["COWORKER_PORT"] = str(port)
 
@@ -215,7 +300,7 @@ def main() -> None:
         Path(workspace).mkdir(parents=True, exist_ok=True)
     app = create_hosted_app(
         build_app(workspace, cfg.model, cfg.mode),
-        password=password, token=token, origins=origins, gui_dir=gui_dir,
+        password=password, clerk=clerk, token=token, origins=origins, gui_dir=gui_dir,
     )
     os.environ.pop("COWORKER_API_TOKEN", None)  # the engine holds it now
     uvicorn.run(app, host="0.0.0.0", port=port, ws_max_size=_WS_MAX_FRAME_BYTES)

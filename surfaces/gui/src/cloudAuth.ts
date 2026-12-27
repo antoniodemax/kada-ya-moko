@@ -12,10 +12,14 @@
 import { API_UNAUTHORIZED, getActiveOrg, getMe, httpBase, setActiveOrg, type MeInfo } from "./api";
 
 const ORG_STORAGE_KEY = "ocw.cloud.org";
-const PASSWORD_TOKEN_KEY = "syntra.token";
+const SERVER_TOKEN_KEY = "syntra.token";
 
-export type LoginResult = "ok" | "wrong" | "throttled" | "offline";
-export type PasswordLogin = (password: string) => Promise<LoginResult>;
+export type LoginResult = "ok" | "wrong" | "not_allowed" | "throttled" | "offline";
+export interface LoginPage {
+  clerkKey: string | null; // null: ask for the server's password instead
+  login: (body: { password: string } | { clerk_token: string }) => Promise<LoginResult>;
+}
+type ShowLogin = (page: LoginPage) => void;
 
 let me: MeInfo | null = null;
 let signOutImpl: (() => Promise<void>) | null = null;
@@ -76,55 +80,72 @@ export function shouldGate(): boolean {
   return typeof location !== "undefined" && location.protocol === "https:";
 }
 
-/** Password sign-in for a one-owner deployment (coworker/server/hosted.py). Resolves once a
- * token is in place; `showLogin` draws the form until then. */
-async function passwordSignIn(showLogin: (login: PasswordLogin) => void): Promise<void> {
-  const setToken = (token: string) => ((globalThis as any).__COWORKER_API_TOKEN__ = token);
+function setToken(token: string): void {
+  (globalThis as any).__COWORKER_API_TOKEN__ = token;
+}
+
+/** Trade a password or a Clerk session token for this server's API token. */
+async function exchange(body: { password: string } | { clerk_token: string }): Promise<LoginResult> {
+  try {
+    const res = await globalThis.fetch(`${httpBase()}/v1/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) {
+      const { token } = await res.json();
+      localStorage.setItem(SERVER_TOKEN_KEY, token);
+      setToken(token);
+      return "ok";
+    }
+    const known: Record<number, LoginResult> = { 401: "wrong", 403: "not_allowed", 429: "throttled" };
+    return known[res.status] ?? "offline";
+  } catch {
+    return "offline";
+  }
+}
+
+/** Sign-in for a one-owner deployment (coworker/server/hosted.py). Resolves once a token is in
+ * place; `showLogin` draws the sign-in page until then. */
+async function hostedSignIn(clerkKey: string | null, showLogin: ShowLogin): Promise<void> {
   const forget = () => {
-    localStorage.removeItem(PASSWORD_TOKEN_KEY);
+    localStorage.removeItem(SERVER_TOKEN_KEY);
     window.location.reload();
   };
-  signOutImpl = async () => forget();
-  // A changed password replaces the token, so an old one lands back on the form.
+  signOutImpl = async () => {
+    if (clerkKey) {
+      const { loadClerk } = await import("./clerk");
+      await (await loadClerk(clerkKey)).signOut();
+    }
+    forget();
+  };
+  // The token is replaced when the login settings change; an old one lands back on the form.
   window.addEventListener(API_UNAUTHORIZED, forget);
 
-  const stored = localStorage.getItem(PASSWORD_TOKEN_KEY);
+  const stored = localStorage.getItem(SERVER_TOKEN_KEY);
   if (stored) {
     setToken(stored);
     return;
   }
   await new Promise<void>((resolve) => {
-    showLogin(async (password) => {
-      let res: Response;
-      try {
-        res = await globalThis.fetch(`${httpBase()}/v1/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ password }),
-        });
-        if (res.ok) {
-          const { token } = await res.json();
-          localStorage.setItem(PASSWORD_TOKEN_KEY, token);
-          setToken(token);
-          resolve();
-          return "ok";
-        }
-      } catch {
-        return "offline";
-      }
-      if (res.status === 429) return "throttled";
-      return res.status === 401 ? "wrong" : "offline";
+    showLogin({
+      clerkKey,
+      login: async (body) => {
+        const result = await exchange(body);
+        if (result === "ok") resolve();
+        return result;
+      },
     });
   });
 }
 
 /** Resolve once the app may render. Never resolves when a login redirect is
  * underway — the navigation replaces the page. */
-export async function initCloudAuth(showLogin: (login: PasswordLogin) => void): Promise<void> {
+export async function initCloudAuth(showLogin: ShowLogin): Promise<void> {
   if ((globalThis as any).__COWORKER_API_TOKEN__) {
     return; // shell-injected token (desktop) wins; nothing to do
   }
-  let caps: { mode?: string; auth?: { kind: string; domain: string; client_id: string; audience: string } };
+  let caps: { mode?: string; auth?: { kind: string; domain: string; client_id: string; audience: string; publishable_key?: string } };
   try {
     caps = await (await globalThis.fetch(`${httpBase()}/v1/capabilities`)).json();
   } catch {
@@ -133,7 +154,8 @@ export async function initCloudAuth(showLogin: (login: PasswordLogin) => void): 
     window.addEventListener(API_UNAUTHORIZED, () => window.location.reload(), { once: true });
     return;
   }
-  if (caps?.auth?.kind === "password") return passwordSignIn(showLogin);
+  if (caps?.auth?.kind === "password") return hostedSignIn(null, showLogin);
+  if (caps?.auth?.kind === "clerk") return hostedSignIn(caps.auth.publishable_key ?? "", showLogin);
   if (caps?.mode !== "cloud" || caps?.auth?.kind !== "auth0") return;
 
   const { createAuth0Client } = await import("@auth0/auth0-spa-js");

@@ -65,7 +65,7 @@ initI18n().finally(() => {
       ),
     );
   } else if (shouldGate()) {
-    initCloudAuth((login) => root.render(<HostedLogin login={login} />)).then(render, render);
+    initCloudAuth((page) => root.render(<HostedLogin {...page} />)).then(render, render);
   } else {
     render();
   }
