@@ -393,7 +393,7 @@ export function Sidebar(props: Props) {
   // Display identity for the account row: the cloud profile only carries the email, so the
   // row shows the capitalized local part ("rohit@…" → "Rohit"); the menu header shows it all.
   // On the hosted dashboard the identity comes from the Auth0 sign-in gate instead — the
-  // gateway account concept ("Kada ya moko Cloud" sign-in) does not exist there.
+  // gateway account concept ("SYNTRA Cloud" sign-in) does not exist there.
   const hostedActor = isCloudMode() ? (cloudMe()?.actor ?? "") : "";
   const accountEmail = hostedActor || (cloud?.signed_in ? cloud.account : "");
   const accountName = accountEmail
@@ -1069,7 +1069,8 @@ export function Sidebar(props: Props) {
             <Icon name="sidebar" size={16} />
           </button>
         )}
-        <div className="brand-wordmark text-body"><span className="wm-kada">Kada</span> <span className="wm-ya">ya</span> Moko<span className="beta-tag">beta</span></div>
+        <Icon name="logo" size={34} className="shrink-0 -my-1" />
+        <div className="brand-wordmark text-body">SYNTRA<span className="beta-tag">beta</span></div>
       </div>
 
       {props.settingsRail ? (
