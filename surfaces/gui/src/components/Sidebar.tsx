@@ -146,6 +146,8 @@ interface Props {
   // setup-row picker (UX-029).
   onOpenPersona: (id: string) => void;
   onOpenScheduled: () => void;
+  onOpenFinishLine?: () => void;
+  finishLineActive?: boolean;
   // Scheduled-band row click: open the Automations surface ON that automation (UX-023).
   onOpenAutomation: (id: string) => void;
   onOpenIntegrations: () => void;
@@ -1135,6 +1137,19 @@ export function Sidebar(props: Props) {
           <Icon name="clock" size={15} className="shrink-0" />
           <span className="flex-1">{t("sidebar.automations")}</span>
         </button>
+        {props.onOpenFinishLine && (
+          <button
+            className={
+              "w-full flex items-center gap-2.5 px-2 py-1.5 mt-0.5 rounded-[7px] text-ui text-left hover:bg-chromeHover hover:text-ink " +
+              (props.finishLineActive ? "text-ink bg-chromeHover" : "text-muted")
+            }
+            data-testid="nav-finish-line"
+            onClick={props.onOpenFinishLine}
+          >
+            <Icon name="flag" size={15} className="shrink-0" />
+            <span className="flex-1">{t("finish.title")}</span>
+          </button>
+        )}
       </div>
 
       {/* Scroll area: Pinned band + the RECENT header (with group/filter control), then the body —

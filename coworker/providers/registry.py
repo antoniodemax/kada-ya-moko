@@ -691,9 +691,17 @@ DESCRIPTORS: list[ProviderDescriptor] = [
 
 _BY_NAME = {d.name: d for d in DESCRIPTORS}
 
+# The providers SYNTRA shows in Models & Keys, the setup screen and the model picker. The others
+# still work for a machine that already has them configured; they are just no longer offered.
+OFFERED = ("anthropic", "xai", "ollama", "openrouter")
+
 
 def provider_descriptors() -> list[ProviderDescriptor]:
     return list(DESCRIPTORS)
+
+
+def offered_providers() -> list[ProviderDescriptor]:
+    return [d for d in DESCRIPTORS if d.name in OFFERED]
 
 
 def provider_names() -> list[str]:

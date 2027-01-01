@@ -467,7 +467,8 @@ def _rest(tmp_path):
     return manager, TestClient(create_app(manager))
 
 
-def test_providers_list_shows_oauth_state(tmp_path):
+def test_providers_list_shows_oauth_state(tmp_path, monkeypatch):
+    monkeypatch.setattr("coworker.providers.registry.OFFERED", ("openai-codex",))  # not offered today
     manager, client = _rest(tmp_path)
     rows = {p["name"]: p for p in client.get("/v1/providers").json()}
     row = rows["openai-codex"]

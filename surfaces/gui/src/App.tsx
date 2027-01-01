@@ -89,6 +89,7 @@ import { SessionSetupRow } from "./components/SessionSetupRow";
 import { SendFolderDialog } from "./components/SendFolderDialog";
 import { Onboarding } from "./components/Onboarding";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { FinishLineView } from "./components/FinishLineView";
 import { ScheduledView } from "./components/ScheduledView";
 import { RightRail } from "./components/RightRail";
 import { SettingsView, type SetTab } from "./components/SettingsView";
@@ -354,7 +355,7 @@ export function App() {
   // load; corrected by loadSettings.
   const [modelReady, setModelReady] = useState(true);
   const [surface, setSurface] = useState<
-    "session" | "scheduled" | "audit" | "inbox" | "persona" | "settings"
+    "session" | "scheduled" | "finish" | "audit" | "inbox" | "persona" | "settings"
   >("session");
   // The active session rides the URL (#/s/{id}) so refresh and bookmarks
   // come back here. Deep-link intent (approve) wins until consumed, and the
@@ -1936,6 +1937,8 @@ export function App() {
           openPersona(id, "session");
         }}
         onOpenScheduled={() => setSurface("scheduled")}
+        onOpenFinishLine={() => setSurface("finish")}
+        finishLineActive={surface === "finish"}
         onOpenAutomation={(id) => {
           setScheduledOpenId(id);
           setSurface("scheduled");
@@ -1957,6 +1960,8 @@ export function App() {
           onRunNow={runTaskNow}
           initialOpenId={scheduledOpenId}
         />
+      ) : surface === "finish" ? (
+        <FinishLineView />
       ) : surface === "settings" ? (
         <SettingsView
           key={settingsTab}

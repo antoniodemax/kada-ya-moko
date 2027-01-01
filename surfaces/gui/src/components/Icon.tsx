@@ -17,6 +17,7 @@ export type IconName =
   | "folderPlus"
   | "plus"
   | "clock"
+  | "flag"
   | "sliders"
   | "gear"
   | "inbox"
@@ -48,7 +49,8 @@ export type IconName =
   | "stop"
   | "warning"
   | "user"
-  | "x";
+  | "x"
+  | "check";
 
 export function Icon({
   name,
@@ -224,6 +226,12 @@ export function Icon({
           <rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
         </svg>
       );
+    case "check":
+      return (
+        <svg {...s} strokeWidth={3}>
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      );
     case "x":
       return (
         <svg {...s}>
@@ -252,6 +260,12 @@ export function Icon({
       return (
         <svg {...s}>
           <path d="M12 5.5v13M5.5 12h13" />
+        </svg>
+      );
+    case "flag":
+      return (
+        <svg {...s}>
+          <path d="M5 21V4M5 4h12l-2.5 4.5L17 13H5" />
         </svg>
       );
     case "clock":

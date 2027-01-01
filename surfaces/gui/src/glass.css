@@ -237,3 +237,152 @@ html[data-theme="dark"] .sidebar .bg-chromeHover { background: var(--chrome-hove
 }
 .login-submit:disabled { opacity: 0.55; cursor: default; }
 .login-submit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* -- Finish Line --------------------------------------------------------------- */
+.robot :is(.robot-frown, .robot-flat, .robot-brow-worry, .robot-brow-firm) { opacity: 0; }
+.mood-happy .robot-eyes, .mood-worried .robot-smile, .mood-stop .robot-smile { opacity: 0; animation: none; }
+.mood-happy .robot-happy, .mood-worried :is(.robot-frown, .robot-brow-worry), .mood-stop :is(.robot-flat, .robot-brow-firm) { opacity: 1; }
+.mood-happy .robot-arm { animation: robot-arm 4.2s ease-in-out; }
+.mood-happy .robot-hand { animation: robot-hand 4.2s ease-in-out; }
+.mood-worried .robot-head { transform: rotate(5deg); }
+/* The refusal: palm up, and one firm shake of the head. */
+.mood-stop .robot-arm { transform: rotate(16deg); transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.mood-stop .robot-head { animation: fl-no 0.9s ease-in-out; }
+@keyframes fl-no { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-7px) rotate(-3deg); } 40%, 80% { transform: translateX(7px) rotate(3deg); } }
+
+.fl-page { max-width: 640px; margin: 0 auto; padding: 28px 20px 56px; }
+.fl-sample { margin: 0 0 18px; font-size: var(--fs-meta); color: var(--muted); }
+.fl-lead { display: flex; align-items: center; gap: 22px; margin-bottom: 26px; }
+.fl-robot { width: 168px; margin: 0; flex: none; cursor: default; }
+.fl-says { margin: 0; font-family: var(--serif); font-size: 23px; font-weight: 650; line-height: 1.3; color: var(--ink); text-wrap: balance; overflow-wrap: anywhere; }
+.fl-error { margin: 0 0 16px; color: var(--danger); font-size: var(--fs-ui); }
+.fl-empty { color: var(--muted); font-size: var(--fs-body); }
+
+.fl-primary, .fl-quiet { padding: 11px 18px; border-radius: 10px; font: inherit; font-size: var(--fs-body); font-weight: 600; cursor: pointer; }
+.fl-primary { border: 0; background: var(--accent-fill); color: #fff; }
+.fl-quiet { border: 1px solid var(--line-strong); background: transparent; color: var(--ink); }
+.fl-quiet:hover:not(:disabled) { background: var(--accent-soft); }
+.fl-primary:disabled, .fl-quiet:disabled { opacity: 0.5; cursor: default; }
+:is(.fl-primary, .fl-quiet, .fl-input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fl-center { display: block; margin: 0 auto; }
+.fl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.fl-track-head { display: flex; justify-content: space-between; gap: 12px; font-size: var(--fs-body); overflow-wrap: anywhere; }
+.fl-track-head span { color: var(--muted); white-space: nowrap; }
+.fl-track { position: relative; height: 12px; margin: 10px 0 8px; border-radius: 6px; background: var(--solid); }
+.fl-track span { display: block; height: 100%; min-width: 12px; border-radius: 6px; background: var(--brand-grad); transition: width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* A chequered strip marks the end of the track. */
+.fl-flag { position: absolute; right: 0; top: -5px; width: 12px; height: 22px; border-radius: 2px; background: repeating-conic-gradient(var(--ink) 0 25%, var(--panel) 0 50%) 0 0 / 8px 8px; }
+.fl-track-box p { margin: 0; font-size: var(--fs-ui); color: var(--muted); overflow-wrap: anywhere; }
+
+.fl-step { margin: 26px 0 18px; padding: 24px; border: 1px solid var(--glass-edge); border-radius: 18px; background: var(--glass-fill); box-shadow: var(--glass-lift); }
+.fl-step h2 { margin: 0 0 8px; font-size: 19px; font-weight: 650; line-height: 1.3; }
+.fl-step p { margin: 0; font-size: var(--fs-body); line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.fl-step .fl-minutes { margin: 8px 0 18px; font-size: var(--fs-ui); color: var(--muted); }
+
+.fl-picker fieldset { margin: 0 0 22px; padding: 0; border: 0; }
+.fl-picker legend, .fl-label { display: block; margin-bottom: 8px; font-size: var(--fs-body); font-weight: 600; }
+.fl-project { display: flex; align-items: center; gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.fl-project:has(:checked) { background: var(--accent-soft); }
+.fl-project input { width: 17px; height: 17px; accent-color: var(--accent-fill); flex: none; }
+.fl-project > span { flex: 1; min-width: 0; }
+.fl-project strong { display: block; font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
+.fl-project small { font-size: var(--fs-meta); color: var(--muted); }
+.fl-age { text-align: right; }
+.fl-more { margin-top: 14px; }
+.fl-input { width: 100%; padding: 11px 13px; margin-bottom: 14px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--ink); font: inherit; font-size: 15px; resize: vertical; }
+.fl-input::placeholder { color: var(--placeholder); }
+
+.fl-refusal h2 { margin: 0 0 16px; font-size: 19px; font-weight: 650; text-wrap: balance; }
+.fl-refusal form { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); }
+.fl-history { margin-top: 30px; }
+.fl-history h2 { margin: 0 0 6px; font-size: var(--fs-body); font-weight: 600; }
+.fl-history ul { margin: 0; padding: 0 0 0 18px; list-style: disc; }
+.fl-history li { padding: 3px 0; font-size: var(--fs-ui); color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .fl-page { padding-top: 56px; }
+  .fl-lead { flex-direction: column; text-align: center; gap: 12px; }
+  .fl-robot { width: 138px; }
+  .fl-says { font-size: 20px; }
+}
+
+/* The mouth moves while the robot speaks. */
+.talking :is(.robot-smile, .robot-frown, .robot-flat) { transform-box: fill-box; transform-origin: center; animation: fl-mouth 0.26s ease-in-out infinite alternate; }
+@keyframes fl-mouth { from { transform: scaleY(0.6); } to { transform: scaleY(2); } }
+.fl-talk { margin-bottom: 30px; }
+.fl-talk form { display: flex; gap: 10px; }
+.fl-talk form .fl-input { flex: 1; min-width: 0; margin: 0; }
+.fl-mic { display: inline-flex; align-items: center; gap: 7px; }
+.fl-mic.on { border-color: var(--danger); color: var(--danger); }
+.fl-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.fl-voice .fl-quiet { padding: 7px 13px; font-size: var(--fs-ui); }
+.fl-note, .fl-asked { margin: 10px 0 0; font-size: var(--fs-meta); color: var(--muted); overflow-wrap: anywhere; }
+.fl-talk .fl-error { margin: 10px 0 0; }
+.fl-mirror { margin-top: 20px; padding: 22px 24px; border-radius: 18px; background: var(--accent-soft); }
+.fl-mirror :is(h2, h3) { margin: 0 0 6px; font-size: var(--fs-body); font-weight: 650; }
+.fl-mirror h3 { margin-top: 16px; }
+.fl-mirror p { margin: 0; font-size: var(--fs-body); line-height: 1.6; }
+.fl-mirror ul { margin: 10px 0 0; padding-left: 18px; list-style: disc; font-size: var(--fs-ui); line-height: 1.7; }
+@media (max-width: 640px) { .fl-talk form { flex-wrap: wrap; } .fl-talk form .fl-input { flex-basis: 100%; } }
+.fl-says.long { font-family: inherit; font-size: 16px; font-weight: 500; line-height: 1.55; text-wrap: pretty; }
+
+/* The coach's picture. Its whole body moves; the eyes and mouth are drawn on its visor. */
+.fl-robot:has(.coach) { width: 220px; }
+.robot .coach { transform-origin: 45% 100%; transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.coach-face { filter: drop-shadow(0 0 5px #2BA3FF); }
+.coach-mouth { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.mood-worried .coach { transform: rotate(-2deg); }
+.mood-stop .coach { animation: coach-no 0.9s ease-in-out; }
+.mood-happy .coach { animation: coach-hop 0.7s ease-in-out; }
+.talking .coach { animation: coach-talk 1.1s ease-in-out infinite; }
+.talking .coach-mouth { opacity: 1; animation: coach-mouth 0.24s ease-in-out infinite alternate; }
+@keyframes coach-no { 0%, 100% { transform: none; } 20%, 60% { transform: rotate(-3deg); } 40%, 80% { transform: rotate(3deg); } }
+@keyframes coach-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-9px); } }
+@keyframes coach-talk { 0%, 100% { transform: none; } 50% { transform: translateY(-3px) rotate(0.8deg); } }
+@keyframes coach-mouth { from { transform: scaleX(0.5); } to { transform: scaleX(1.3); } }
+@media (max-width: 640px) { .fl-robot:has(.coach) { width: 190px; } }
+@media (prefers-reduced-motion: reduce) { .robot .coach { animation: none; transition: none; transform: none; } }
+
+.fl-boxes { margin-top: 20px; }
+.fl-boxes ul { margin: 0; padding: 0; list-style: none; }
+.fl-boxes li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: var(--fs-body); line-height: 1.45; }
+.fl-boxes li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fl-boxes li.now { font-weight: 600; }
+.fl-boxes li.ticked { color: var(--muted); }
+.fl-boxes small { display: block; font-size: var(--fs-meta); font-weight: 400; color: var(--muted); }
+.fl-boxes small a { color: var(--accent); }
+.fl-boxes em { font-size: var(--fs-meta); font-style: normal; color: var(--accent); }
+.fl-tick { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border: 1.5px solid var(--line-strong); border-radius: 6px; }
+.ticked .fl-tick { border-color: transparent; background: var(--accent-fill); color: #fff; }
+.now .fl-tick { border-color: var(--accent); }
+
+.fl-days { margin-top: 30px; }
+.fl-days h2 { margin: 0 0 10px; font-size: var(--fs-body); font-weight: 600; }
+.fl-days ol { display: grid; grid-template-columns: repeat(14, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fl-days li { position: relative; text-align: center; font-size: var(--fs-meta); color: var(--muted); }
+.fl-days i { display: block; height: 22px; margin-bottom: 4px; border-radius: 6px; background: var(--solid); }
+.fl-days i.on { background: var(--accent-fill); }
+.fl-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: var(--fs-ui); }
+.fl-kept i { display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--line-strong); border-radius: 50%; }
+.fl-kept i.yes { border-color: transparent; background: var(--accent-fill); color: #fff; }
+.fl-kept i.no { border-color: var(--danger); color: var(--danger); }
+.fl-kept span { margin-left: 6px; }
+/* No step card between them once every box is ticked. */
+.fl-boxes + .fl-foot { margin-top: 20px; }
+
+/* Finish Line: working on / completed */
+.fl-tabs { display: inline-flex; margin-bottom: 22px; }
+.fl-tabs button { padding: 9px 18px; font-size: var(--fs-body); font-weight: 600; }
+.fl-finished { padding: 18px 22px; margin-bottom: 14px; border: 1px solid var(--glass-edge); border-radius: 18px; background: var(--glass-fill); box-shadow: var(--glass-lift); }
+.fl-finished summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; font-size: 17px; }
+.fl-finished summary::-webkit-details-marker { display: none; }
+.fl-finished summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.fl-finished summary strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fl-finished summary > span:last-child { font-size: var(--fs-ui); color: var(--muted); }
+.fl-finished summary .fl-tick { border-color: transparent; background: var(--accent-fill); color: #fff; }
+.fl-finished > p { margin: 10px 0 0; font-size: var(--fs-ui); color: var(--muted); }
+.fl-finished .fl-boxes { margin-top: 8px; }
+.fl-finished .fl-boxes li:last-child { border-bottom: 0; }
+.fl-prove { margin-top: 34px; }
+.fl-prove h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+.fl-prove > p { margin: 0 0 16px; font-size: var(--fs-ui); color: var(--muted); }

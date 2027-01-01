@@ -839,8 +839,7 @@ function AddMachineCard({
 // same sixteen characters.
 const KEY_PROVIDERS = [
   { id: "anthropic", label: "Anthropic" },
-  { id: "openai", label: "OpenAI" },
-  { id: "google", label: "Google" },
+  { id: "xai", label: "xAI (Grok)" },
   { id: "openrouter", label: "OpenRouter" },
 ];
 
