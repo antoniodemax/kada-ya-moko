@@ -8,6 +8,7 @@ sessions span folders.
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
 import os
@@ -41,6 +42,7 @@ from ..audit import AuditStore
 from ..config import load_config, workspace_allowed_commands
 from ..conversations import ConversationStore, title_from
 from ..engine import ApprovalOutcome, Approver, TurnEngine
+from ..finishline import FinishLine, FinishLineError
 from ..basedir import OutsideBaseDir, base_dir, ensure_under_base
 from ..roots import RootDir
 from ..workspace_trust import WorkspaceTrustStore
@@ -81,7 +83,7 @@ from ..providers import (
     ProviderRouter,
     descriptor_configured,
     get_descriptor,
-    provider_descriptors,
+    offered_providers,
     verify_provider_key,
 )
 from ..secrets import SecretStore, state_dir
@@ -3560,7 +3562,7 @@ class SessionManager:
         non-secret field values (e.g. the Ollama base URL) ARE returned so the form can prefill.
         """
         out: list[dict[str, Any]] = []
-        for d in provider_descriptors():
+        for d in offered_providers():
             profile = self.secrets.get(f"provider:{d.name}") or {}
             configured = descriptor_configured(d, profile)
             values = {
@@ -3927,6 +3929,46 @@ class SessionManager:
         except Exception:
             return []
 
+    def grok_voice_key(self) -> Optional[tuple[str, str]]:
+        """(key, endpoint) for the robot's Grok voice: the key saved under Models & Keys."""
+        profile = self.secrets.get("provider:xai") or {}
+        key = str(profile.get("api_key") or os.environ.get("XAI_API_KEY") or "").strip()
+        return (key, str(profile.get("base_url") or "").strip()) if key else None
+
+    @functools.cached_property
+    def finish_line(self) -> FinishLine:
+        """The one-project-at-a-time page, on the owner's GitHub and default model."""
+        from ..connectors.integration_tools import _github_call
+        from ..secrets import state_dir
+
+        def connected() -> bool:
+            profile = self.secrets.get("github:default") or {}
+            return bool(profile.get("token") or profile.get("mode") == "relay")
+
+        def ask(instructions: str, facts: str) -> str:
+            if not self._provider_configured(self._model_provider(self.model)):
+                raise FinishLineError("Add an AI key in Settings, under Models & Keys, first.")
+            try:
+                turn = self.provider.complete(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": instructions},
+                        {"role": "user", "content": facts},
+                    ],
+                    max_tokens=2000,
+                )
+            except Exception as exc:
+                logger.warning("finish line: the model call failed", exc_info=True)
+                raise FinishLineError(f"The AI did not answer: {str(exc)[:200]}") from exc
+            return turn.text or ""
+
+        return FinishLine(
+            state_dir() / "finish_line.json",
+            github=lambda path: _github_call(self.secrets, "GET", path),
+            ask=ask,
+            connected=connected,
+        )
+
     def model_selectable(self, model: str) -> bool:
         """Can this machine run `model` right now? Its provider has a key — or, for the
         keyless Ollama, a local Ollama answers (cached liveness probe)."""
@@ -4061,7 +4103,9 @@ class SessionManager:
         user = self._prefs.get("models")
         user = user if isinstance(user, list) else []
         hidden = set(self._prefs.get("hidden_models") or [])
-        models = [m for m in [*MATRIX, *user] if m not in hidden]
+        offered = {d.name for d in offered_providers()}
+        matrix = [m for m in MATRIX if self._model_provider(m) in offered]
+        models = [m for m in [*matrix, *user] if m not in hidden]
         return list(dict.fromkeys([self.model, *models]))
 
     def add_model(self, model: str) -> dict[str, Any]:

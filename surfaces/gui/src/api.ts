@@ -2368,6 +2368,110 @@ export interface AutomationRun {
   trigger: string;
 }
 
+// -- Finish Line (coworker/finishline.py) -------------------------------------------
+export interface FinishLineProject {
+  repo: string;
+  name: string;
+  about: string;
+  started: string;
+  touched: string;
+}
+export interface FinishLineBox {
+  title: string;
+  at: string | null;
+  commit: { sha: string; title: string } | null;
+}
+export interface FinishLineState {
+  sample: boolean; // no GitHub connection: made-up projects
+  projects?: FinishLineProject[];
+  active: {
+    repo: string;
+    name: string;
+    done: string;
+    progress: number; // boxes ticked, in percent
+    slipped: boolean;
+    // Missing on a project chosen before there were checklists, until its first check.
+    boxes?: FinishLineBox[];
+    steps_done: { title: string; at: string }[];
+    step: { title: string; detail: string; minutes: number; small: boolean } | null;
+  } | null;
+  finished: { repo: string; name: string; at: string; steps: number; done?: string; boxes?: FinishLineBox[] }[];
+  dropped: { name: string; at: string; reason?: string }[];
+  days: { date: string; commits: number }[]; // the last two weeks, oldest first
+  paused: FinishLinePause | null; // something urgent elsewhere; the step's clock is stopped
+  pauses: FinishLinePause[]; // on the open project, oldest first
+  weakness: FinishLineWeakness | null;
+  past_weaknesses: FinishLineWeakness[];
+  result?: { done: boolean; commits: number; message: string; ticked: string[]; others?: number }; // others: commits not under the owner's name
+}
+export interface FinishLinePause {
+  reason: string;
+  at: string;
+  until: string | null;
+}
+export interface FinishLineWeakness {
+  weakness: string;
+  strength: string;
+  improve: string;
+  rule: "no_polish" | "daily_commit";
+  at: string;
+  kept: (boolean | null)[]; // one per day of the rule's week; null is nothing to judge
+  numbers: {
+    projects: number;
+    started_this_year: number;
+    stopped_in_a_week: number;
+    finished: number;
+    missed_steps: number;
+    smaller_steps: number;
+    recent_commits?: number;
+    polish_commits?: number;
+  };
+}
+export interface FinishLineReply {
+  reply: string;
+  mood: "calm" | "happy" | "worried" | "stop";
+}
+export interface FinishLineMessage {
+  from: "me" | "robot";
+  text: string;
+}
+/** Speech from the server: Grok's voice when there is a key for it, else a basic Kiswahili one.
+ * Null when it has neither. Throws, in plain words, when Grok refuses; `basic` skips Grok. */
+export async function finishLineVoice(text: string, lang: string, basic = false): Promise<Blob | null> {
+  const res = await fetch(`${httpBase()}/v1/finish-line/voice`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, lang, basic }),
+  });
+  if (res.status === 502) throw new Error((await res.json()).error);
+  return res.ok ? res.blob() : null;
+}
+async function finishLineCall<T = FinishLineState>(action?: string, body: object = {}): Promise<T> {
+  const res = await fetch(
+    `${httpBase()}/v1/finish-line${action ? "/" + action : ""}`,
+    action
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : {},
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+export const finishLine = {
+  overview: () => finishLineCall(),
+  choose: (repo: string, done: string, lang: string) => finishLineCall("choose", { repo, done, lang }),
+  smaller: (lang: string) => finishLineCall("smaller", { lang }),
+  check: (lang: string, auto = false) => finishLineCall("check", { lang, auto }),
+  pause: (reason: string) => finishLineCall("pause", { reason }),
+  resume: () => finishLineCall("resume"),
+  talk: (text: string, lang: string, history: FinishLineMessage[]) =>
+    finishLineCall<FinishLineReply>("talk", { text, lang, history }),
+  mirror: (lang: string) => finishLineCall("mirror", { lang }),
+  prove: (repo: string, done: string, lang: string) => finishLineCall("prove", { repo, done, lang }),
+  finish: () => finishLineCall("finish"),
+  drop: (reason: string) => finishLineCall("drop", { reason }),
+};
+
 export async function getAutomations(): Promise<Automation[]> {
   const res = await fetch(`${httpBase()}/v1/automations`);
   return (await res.json()).tasks ?? [];

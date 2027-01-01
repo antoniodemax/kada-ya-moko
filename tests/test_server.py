@@ -1056,15 +1056,15 @@ def test_provider_set_and_remove_roundtrip(tmp_path):
     """
     client = _client(tmp_path, [])
     assert client.post(
-        "/v1/providers", json={"name": "zai", "fields": {"api_key": "zk-test"}}
+        "/v1/providers", json={"name": "xai", "fields": {"api_key": "xai-test"}}
     ).json()["ok"]
     prov = {p["name"]: p for p in client.get("/v1/providers").json()}
-    assert prov["zai"]["configured"] and prov["zai"]["key_set_at"]
+    assert prov["xai"]["configured"] and prov["xai"]["key_set_at"]
 
-    assert client.delete("/v1/providers/zai").json()["ok"]
+    assert client.delete("/v1/providers/xai").json()["ok"]
     prov = {p["name"]: p for p in client.get("/v1/providers").json()}
-    assert not prov["zai"]["configured"]
-    assert not prov["zai"]["key_set_at"]
+    assert not prov["xai"]["configured"]
+    assert not prov["xai"]["key_set_at"]
 
     assert not client.delete("/v1/providers/nope").json()["ok"]
 

@@ -354,9 +354,9 @@ def test_manager_provider_config(tmp_path, monkeypatch):
     provs = {p["name"]: p for p in mgr.get_providers()}
     assert provs["ollama"]["configured"] is True  # keyless → usable
     assert provs["ollama"]["values"]["base_url"] == "http://localhost:9999"
-    assert provs["openai"]["needs_key"] is True
+    assert provs["openrouter"]["needs_key"] is True
     # never leak secret values
-    assert "api_key" not in provs["openai"].get("values", {})
+    assert "api_key" not in provs["openrouter"].get("values", {})
 
     assert mgr.set_provider("nope", {})["ok"] is False  # unknown provider rejected
 
@@ -479,18 +479,18 @@ def test_anthropic_gemini_capabilities():
         assert caps.parallel_tool_calls is True  # both native: results fold correctly
 
 
-def test_anthropic_gemini_provider_config(tmp_path, monkeypatch):
+def test_anthropic_xai_provider_config(tmp_path, monkeypatch):
     monkeypatch.setenv("COWORKER_STATE_DIR", str(tmp_path / "state"))
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("XAI_API_KEY", raising=False)
     from coworker.server.manager import SessionManager
 
     mgr = SessionManager(data_dir=tmp_path)
     provs = {p["name"]: p for p in mgr.get_providers()}
     assert provs["anthropic"]["configured"] is False
-    assert provs["gemini"]["needs_key"] is True
+    assert provs["xai"]["needs_key"] is True
     assert "claude-sonnet-4-6" in provs["anthropic"]["suggested_models"]
-    assert "gemini-2.5-flash" in provs["gemini"]["suggested_models"]
+    assert "grok-4.3" in provs["xai"]["suggested_models"]
 
     res = mgr.set_provider("anthropic", {"api_key": "sk-ant-test"})
     assert res["ok"] is True and res["recommended_model"] == "claude-fable-5"
@@ -501,9 +501,9 @@ def test_anthropic_gemini_provider_config(tmp_path, monkeypatch):
     assert "anthropic:claude-fable-5" in mgr.get_settings()["models"]
 
     # env var alone marks a provider configured
-    monkeypatch.setenv("GEMINI_API_KEY", "AIza-env")
+    monkeypatch.setenv("XAI_API_KEY", "xai-env")
     provs = {p["name"]: p for p in mgr.get_providers()}
-    assert provs["gemini"]["configured"] is True
+    assert provs["xai"]["configured"] is True
 
 
 def test_first_configured_provider_wins_default(tmp_path, monkeypatch):
@@ -558,7 +558,7 @@ def test_provider_suggested_models(tmp_path, monkeypatch):
 
     mgr = SessionManager(data_dir=tmp_path)
     provs = {p["name"]: p for p in mgr.get_providers()}
-    assert "gpt-5.5" in provs["openai"]["suggested_models"]
+    assert "grok-4.3" in provs["xai"]["suggested_models"]
     # ollama suggestions are bare names (no `ollama:` prefix); empty when unconfigured
     sugg = provs["ollama"]["suggested_models"]
     assert isinstance(sugg, list)
@@ -597,24 +597,36 @@ def test_manager_key_hygiene_stamps(tmp_path, monkeypatch):
     from coworker.server.manager import SessionManager
 
     mgr = SessionManager(data_dir=tmp_path)
-    mgr.set_provider("deepseek", {"api_key": "ds-key"})
+    mgr.set_provider("xai", {"api_key": "ds-key"})
     provs = {p["name"]: p for p in mgr.get_providers()}
-    assert provs["deepseek"]["configured"] is True
-    assert provs["deepseek"]["key_set_at"] == date.today().isoformat()
-    assert provs["deepseek"]["last_used_at"] is None  # configured but never used
+    assert provs["xai"]["configured"] is True
+    assert provs["xai"]["key_set_at"] == date.today().isoformat()
+    assert provs["xai"]["last_used_at"] is None  # configured but never used
 
     # Endpoint-only re-save keeps the original stamp (the key wasn't touched).
-    mgr.set_provider("deepseek", {"base_url": "https://api.deepseek.com/v1"})
+    mgr.set_provider("xai", {"base_url": "https://api.x.ai/v1/"})
     provs = {p["name"]: p for p in mgr.get_providers()}
-    assert provs["deepseek"]["key_set_at"] == date.today().isoformat()
+    assert provs["xai"]["key_set_at"] == date.today().isoformat()
 
-    mgr._note_provider_use("deepseek")
-    first = mgr._prefs["provider_last_used"]["deepseek"]
-    mgr._note_provider_use("deepseek")  # within the 60s throttle window → unchanged
-    assert mgr._prefs["provider_last_used"]["deepseek"] == first
+    mgr._note_provider_use("xai")
+    first = mgr._prefs["provider_last_used"]["xai"]
+    mgr._note_provider_use("xai")  # within the 60s throttle window → unchanged
+    assert mgr._prefs["provider_last_used"]["xai"] == first
     provs = {p["name"]: p for p in mgr.get_providers()}
-    assert provs["deepseek"]["last_used_at"] == first
+    assert provs["xai"]["last_used_at"] == first
     # and it survives a reload (persisted to prefs.json)
     mgr2 = SessionManager(data_dir=tmp_path)
     provs2 = {p["name"]: p for p in mgr2.get_providers()}
-    assert provs2["deepseek"]["last_used_at"] == first
+    assert provs2["xai"]["last_used_at"] == first
+
+
+def test_only_the_offered_providers_and_their_models_are_listed(tmp_path, monkeypatch):
+    monkeypatch.setenv("COWORKER_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("GEMINI_API_KEY", "AIza-test")
+    monkeypatch.setenv("XAI_API_KEY", "xai-test")
+    from coworker.server.manager import SessionManager
+
+    mgr = SessionManager(data_dir=tmp_path)
+    assert {p["name"] for p in mgr.get_providers()} == {"anthropic", "xai", "ollama", "openrouter"}
+    models = mgr.get_settings()["models"]
+    assert "xai:grok-4.3" in models and not any(m.startswith("gemini:") for m in models)

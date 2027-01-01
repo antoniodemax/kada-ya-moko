@@ -22,7 +22,7 @@ from typing import Any, Optional
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 # Origins allowed to talk to the local sidecar. It binds to 127.0.0.1, but a page in the
 # user's own browser can still reach loopback — so without an origin gate, any website they
@@ -2413,6 +2413,53 @@ def create_app(manager: SessionManager) -> FastAPI:
             return {"ok": True}
 
     # -- automations (scheduled tasks) ------------------------------------------
+    # -- Finish Line (coworker/finishline.py) -------------------------------------
+    def _finish_line(call) -> Any:
+        from ..finishline import FinishLineError
+
+        try:
+            return call(manager.finish_line)
+        except FinishLineError as exc:
+            return JSONResponse({"error": str(exc)}, status_code=409)
+
+    @app.get("/v1/finish-line")
+    def finish_line_get() -> Any:
+        return _finish_line(lambda f: f.overview())
+
+    @app.post("/v1/finish-line/{action}")
+    def finish_line_act(action: str, body: Optional[dict] = None) -> Any:
+        body = body or {}
+        lang = str(body.get("lang", "en"))
+        if action == "voice":
+            from ..robot_voice import VoiceError, grok_speak, speak
+
+            text = str(body.get("text", "")).strip()[:800]
+            grok = manager.grok_voice_key()
+            if text and grok and body.get("basic") is not True:
+                try:
+                    return Response(grok_speak(text, lang, *grok), media_type="audio/mpeg")
+                except VoiceError as exc:
+                    return JSONResponse({"error": str(exc)}, status_code=502)
+            wav = speak(text) if text and lang == "sw" else None
+            if wav is None:
+                return JSONResponse({"error": "no voice here for this language"}, status_code=404)
+            return Response(wav, media_type="audio/wav")
+        actions = {
+            "choose": lambda f: f.choose(str(body.get("repo", "")), str(body.get("done", "")), lang),
+            "smaller": lambda f: f.smaller_step(lang),
+            "check": lambda f: f.check(lang, auto=body.get("auto") is True),
+            "pause": lambda f: f.pause(str(body.get("reason", ""))),
+            "resume": lambda f: f.resume(),
+            "talk": lambda f: f.talk(str(body.get("text", "")), lang, body.get("history")),
+            "mirror": lambda f: f.mirror(lang),
+            "prove": lambda f: f.prove(str(body.get("repo", "")), str(body.get("done", "")), lang),
+            "finish": lambda f: f.finish(),
+            "drop": lambda f: f.drop(str(body.get("reason", ""))),
+        }
+        if action not in actions:
+            return JSONResponse({"error": "not found"}, status_code=404)
+        return _finish_line(actions[action])
+
     @app.get("/v1/automations")
     def automations_list() -> dict[str, Any]:
         return manager.list_automations()

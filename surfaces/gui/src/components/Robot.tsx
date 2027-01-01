@@ -107,7 +107,8 @@ export function Robot() {
   );
 }
 
-function RobotArt() {
+/** Moods come from CSS (`mood-happy`, `mood-worried`, `mood-stop` on a `.robot` parent). */
+export function RobotArt() {
   const id = "robot-" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const u = (name: string) => `url(#${id}-${name})`;
   return (
@@ -199,7 +200,13 @@ function RobotArt() {
         strokeLinecap="round"
       />
       </g>
-      <path d="M131 86c5 5 13 5 18 0" stroke="#6CC0FF" strokeWidth="3" strokeLinecap="round" />
+      <g stroke="#6CC0FF" strokeWidth="3" strokeLinecap="round">
+        <path className="robot-smile" d="M131 86c5 5 13 5 18 0" />
+        <path className="robot-frown" d="M132 90c4-5 12-5 16 0" />
+        <path className="robot-flat" d="M132 88h16" />
+        <path className="robot-brow-worry" d="M112 59l14-5M168 59l-14-5" />
+        <path className="robot-brow-firm" d="M112 55l15 5M168 55l-15 5" />
+      </g>
       <path d="M106 34c7-5 15-7 24-7" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
       </g>
     </svg>
